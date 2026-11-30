@@ -24,8 +24,7 @@ logger = logging.getLogger(__name__)
 
 # Le tabelle da esportare, in --database: il nome e la colonna per cui dividerla in più Parquet, o None.
 TABLES = (
-    ("silver_demo_payments", None),
-    ("silver_demo_transfers", None),
+    ("data_view", None),
 )
 TARGET = ("database", "account", "container", "credential", "prefix")
 

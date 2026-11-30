@@ -5,15 +5,16 @@ import logging
 
 from pyspark.sql import SparkSession
 
-from deduplication.common.config import load_config
-from deduplication.common.logging import setup_logging
+from gpd_data_extraction.common.config import load_config
+from gpd_data_extraction.common.logging import setup_logging
 
 logger = logging.getLogger(__name__)
 
 # Le input port di data-product.yaml, che hanno il nome della loro tabella.
 INPUT_TABLES = (
-    "raw_payments",
-    "raw_transfers",
+    "silver_gpd_payment_option",
+    "silver_gpd_payment_position",
+    "silver_gpd_transfer",
 )
 
 
@@ -27,7 +28,7 @@ def main(argv: list[str] | None = None) -> None:
     config = load_config()
     setup_logging(config.log_level)
     logger.info("Avvio in %s con %s", config.env, vars(args))
-    spark = SparkSession.builder.appName("deduplication").getOrCreate()
+    spark = SparkSession.builder.appName("gpd_data_extraction").getOrCreate()
     if args.input_database and INPUT_TABLES:
         for table in INPUT_TABLES:
             spark.table(f"{args.input_database}.{table}").show(truncate=False)

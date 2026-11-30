@@ -1,24 +1,24 @@
-name: dp-demo-blueprint
-domain: demo
+name: dp-gpd-pagopa-by-the-numbers
+domain: gpd
 version: 0.1.0
-description: Data product di esempio della blueprint
+description: Calcolo numeriche relative a gpd per dashboard su QA Hub
 owner: "@pagopa/pagopa-team-qa"
 status: draft
 
 modules:
   data: true
-  quality: true
+  quality: false
 
 inputPorts:
-  - name: raw_payments
-    dataContractPath: src/data/pagopa/demo/dc-demo-raw-payments.yaml
-  - name: raw_transfers
-    dataContractPath: src/data/pagopa/demo/dc-demo-raw-transfers.yaml
+  - name: silver_gpd_payment_option
+    dataContractPath: src/data/pagopa/gpd/payment-option.yaml
+  - name: silver_gpd_payment_position
+    dataContractPath: src/data/pagopa/gpd/payment-position.yaml
+  - name: silver_gpd_transfer
+    dataContractPath: src/data/pagopa/gpd/transfer.yaml
 
 outputPorts:
-  - name: payments
-    dataContractPath: src/data/pagopa/demo/dc-demo-payments.yaml
-  - name: transfers
-    dataContractPath: src/data/pagopa/demo/dc-demo-transfers.yaml
+  - name: data_view
+    dataContractPath: src/data/pagopa/gpd/dc-gpd-data-view.yaml
 
 observabilityPorts: []

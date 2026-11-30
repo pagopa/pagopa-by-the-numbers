@@ -3,7 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "deduplication"
+name = "gpd_data_extraction"
 version = "0.1.0"
 description = "Job del data product"
 requires-python = ">=3.10"
@@ -18,7 +18,7 @@ dev = [
 ]
 
 [project.scripts]
-run-deduplication = "deduplication.entrypoints.run_deduplication:main"
+run-gpd_data_extraction = "gpd_data_extraction.entrypoints.run_gpd_data_extraction:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
