@@ -1,0 +1,80 @@
+{
+  "queries": [
+    {
+      "query-data-id": "totale_posizioni_debitorie_aperte",
+      "sql": "SELECT COUNT(*) AS posizioni_aperte FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND after.status IN ('VALID', 'PARTIALLY_PAID')"
+    },
+    {
+      "query-data-id": "importo_posizioni_debitorie_aperte",
+      "sql": "WITH pp AS (SELECT after.id AS id FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND after.status IN ('VALID', 'PARTIALLY_PAID')), po_aperte AS (SELECT po.after.iuv AS iuv, po.after.organization_fiscal_code AS cf, po.after.amount AS amount FROM pagopa.silver_gpd_payment_option po JOIN pp ON po.after.payment_position_id = pp.id WHERE po.op IN ('r', 'c', 'u') AND po.after.amount >= 0 AND po.after.amount < 1000000000000) SELECT SUM(po_aperte.amount / 100.0) AS importo_da_incassare FROM po_aperte LEFT ANTI JOIN pagopa.gold_payments g ON g.iuv = po_aperte.iuv AND g.pa_fiscal_code = po_aperte.cf"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_pagate_mese_corrente",
+      "sql": "SELECT COUNT(DISTINCT po.after.payment_position_id) AS posizioni_pagate_mese FROM pagopa.gold_payments g JOIN pagopa.silver_gpd_payment_option po ON g.iuv = po.after.iuv AND g.pa_fiscal_code = po.after.organization_fiscal_code JOIN pagopa.silver_gpd_payment_position pp ON pp.after.id = po.after.payment_position_id WHERE g.payment_date_time >= TRUNC(NOW(), 'MM') AND po.op IN ('r', 'c', 'u') AND pp.op IN ('r', 'c', 'u')"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_pagate_mese_3mesi",
+      "sql": "SELECT COUNT(DISTINCT po.after.payment_position_id) AS posizioni_pagate_3mesi FROM pagopa.gold_payments g JOIN pagopa.silver_gpd_payment_option po ON g.iuv = po.after.iuv AND g.pa_fiscal_code = po.after.organization_fiscal_code JOIN pagopa.silver_gpd_payment_position pp ON pp.after.id = po.after.payment_position_id WHERE g.payment_date_time BETWEEN ADD_MONTHS(NOW(), -3) AND NOW() AND po.op IN ('r', 'c', 'u') AND pp.op IN ('r', 'c', 'u')"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_pagate_anno_corrente",
+      "sql": "SELECT COUNT(DISTINCT po.after.payment_position_id) AS posizioni_pagate_anno FROM pagopa.gold_payments g JOIN pagopa.silver_gpd_payment_option po ON g.iuv = po.after.iuv AND g.pa_fiscal_code = po.after.organization_fiscal_code JOIN pagopa.silver_gpd_payment_position pp ON pp.after.id = po.after.payment_position_id WHERE g.payment_date_time BETWEEN TRUNC(NOW(), 'YYYY') AND NOW() AND po.op IN ('r', 'c', 'u') AND pp.op IN ('r', 'c', 'u')"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_create_mese_corrente",
+      "sql": "SELECT COUNT(*) AS posizioni_nuove_mese FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND TIMESTAMP_MICROS(after.inserted_date) >= TRUNC(NOW(), 'MM') AND after.status NOT IN ('DRAFT', 'INVALID')"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_create_mese_3mesi",
+      "sql": "SELECT COUNT(*) AS posizioni_nuove_3mesi FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND TIMESTAMP_MICROS(after.inserted_date) BETWEEN ADD_MONTHS(NOW(), -3) AND NOW() AND after.status NOT IN ('DRAFT', 'INVALID')"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_create_anno_corrente",
+      "sql": "SELECT COUNT(*) AS posizioni_nuove_anno FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND TIMESTAMP_MICROS(after.inserted_date) BETWEEN TRUNC(NOW(), 'YYYY') AND NOW() AND after.status NOT IN ('DRAFT', 'INVALID')"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_scadenza_entro_30_giorni",
+      "sql": "WITH pp AS (SELECT after.id AS id, after.status AS status FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND after.status IN ('VALID', 'PARTIALLY_PAID') AND TIMESTAMP_MICROS(COALESCE(after.min_due_date, after.max_due_date)) BETWEEN NOW() AND DATE_ADD(NOW(), 30)), pagate AS (SELECT DISTINCT po.after.payment_position_id AS pp_id FROM pagopa.silver_gpd_payment_option po JOIN pagopa.gold_payments gp ON gp.iuv = po.after.iuv AND gp.pa_fiscal_code = po.after.organization_fiscal_code WHERE po.op IN ('r', 'c', 'u')) SELECT COUNT(*) AS posizioni_in_scadenza_30gg FROM pp LEFT JOIN pagate p ON pp.id = p.pp_id WHERE pp.status = 'PARTIALLY_PAID' OR p.pp_id IS NULL"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_pagate_e_non_pagate_con_scadenza_mese_corrente",
+      "sql": "WITH pp AS (SELECT CASE WHEN after.status IN ('PARTIALLY_PAID', 'PAID') THEN 'Pagata' WHEN after.status IN ('VALID', 'REPORTED') THEN 'Non pagata' WHEN after.status = 'EXPIRED' THEN 'Scaduta' WHEN after.status = 'INVALID' THEN 'Annullata' ELSE 'Altro' END AS macro_stato FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND TIMESTAMP_MICROS(COALESCE(after.min_due_date, after.max_due_date)) BETWEEN TRUNC(NOW(), 'MM') AND NOW()) SELECT macro_stato, COUNT(*) AS posizioni, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS percentuale FROM pp GROUP BY macro_stato ORDER BY posizioni DESC"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_pagate_e_non_pagate_con_scadenza_3mesi",
+      "sql": "WITH pp AS (SELECT CASE WHEN after.status IN ('PARTIALLY_PAID', 'PAID') THEN 'Pagata' WHEN after.status IN ('VALID', 'REPORTED') THEN 'Non pagata' WHEN after.status = 'EXPIRED' THEN 'Scaduta' WHEN after.status = 'INVALID' THEN 'Annullata' ELSE 'Altro' END AS macro_stato FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND TIMESTAMP_MICROS(COALESCE(after.min_due_date, after.max_due_date)) BETWEEN ADD_MONTHS(NOW(), -3) AND NOW()) SELECT macro_stato, COUNT(*) AS posizioni, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS percentuale FROM pp GROUP BY macro_stato ORDER BY posizioni DESC"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_pagate_e_non_pagate_con_scadenza_anno_corrente",
+      "sql": "WITH pp AS (SELECT CASE WHEN after.status IN ('PARTIALLY_PAID', 'PAID') THEN 'Pagata' WHEN after.status IN ('VALID', 'REPORTED') THEN 'Non pagata' WHEN after.status = 'EXPIRED' THEN 'Scaduta' WHEN after.status = 'INVALID' THEN 'Annullata' ELSE 'Altro' END AS macro_stato FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND TIMESTAMP_MICROS(COALESCE(after.min_due_date, after.max_due_date)) BETWEEN TRUNC(NOW(), 'YYYY') AND NOW()) SELECT macro_stato, COUNT(*) AS posizioni, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS percentuale FROM pp GROUP BY macro_stato ORDER BY posizioni DESC"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_service_type_con_scadenza_mese_corrente",
+      "sql": "WITH pp AS (SELECT CASE WHEN UPPER(after.service_type) IN ('GPD', 'ACA', 'WISP') THEN UPPER(after.service_type) ELSE 'ALTRO' END AS sistema FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND TIMESTAMP_MICROS(COALESCE(after.min_due_date, after.max_due_date)) BETWEEN TRUNC(NOW(), 'MM') AND NOW()) SELECT sistema, COUNT(*) AS posizioni, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS percentuale FROM pp GROUP BY sistema ORDER BY posizioni DESC"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_service_type_con_scadenza_3mesi",
+      "sql": "WITH pp AS (SELECT CASE WHEN UPPER(after.service_type) IN ('GPD', 'ACA', 'WISP') THEN UPPER(after.service_type) ELSE 'ALTRO' END AS sistema FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND TIMESTAMP_MICROS(COALESCE(after.min_due_date, after.max_due_date)) BETWEEN ADD_MONTHS(NOW(), -3) AND NOW()) SELECT sistema, COUNT(*) AS posizioni, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS percentuale FROM pp GROUP BY sistema ORDER BY posizioni DESC"
+    },
+    {
+      "query-data-id": "posizioni_debitorie_service_type_con_scadenza_anno_corrente",
+      "sql": "WITH pp AS (SELECT CASE WHEN UPPER(after.service_type) IN ('GPD', 'ACA', 'WISP') THEN UPPER(after.service_type) ELSE 'ALTRO' END AS sistema FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND TIMESTAMP_MICROS(COALESCE(after.min_due_date, after.max_due_date)) BETWEEN TRUNC(NOW(), 'YYYY') AND NOW()) SELECT sistema, COUNT(*) AS posizioni, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS percentuale FROM pp GROUP BY sistema ORDER BY posizioni DESC"
+    },
+    {
+      "query-data-id": "calendario_posizioni_debitorie_scadenza_8_settimane",
+      "sql": "WITH pp AS (SELECT TIMESTAMP_MICROS(COALESCE(after.min_due_date, after.max_due_date)) AS scadenza FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND after.status IN ('VALID', 'PARTIALLY_PAID')) SELECT DATE_SUB(TRUNC(scadenza, 'DD'), (DAYOFWEEK(scadenza) + 5) % 7) AS lunedi_settimana, COUNT(*) AS posizioni, ROUND(COUNT(*) / 1000000.0, 2) AS milioni FROM pp WHERE scadenza >= TRUNC(NOW(), 'DD') AND scadenza < DATE_ADD(DATE_SUB(TRUNC(NOW(), 'DD'), (DAYOFWEEK(NOW()) + 5) % 7), 56) GROUP BY 1 ORDER BY 1"
+    },
+    {
+      "query-data-id": "andamento_mensile_posizioni_debitorie_create_mese_corrente",
+      "sql": "WITH nuove AS (SELECT TRUNC(TIMESTAMP_MICROS(after.inserted_date), 'MM') AS mese FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND after.status NOT IN ('DRAFT', 'INVALID') AND TIMESTAMP_MICROS(after.inserted_date) >= TRUNC(ADD_MONTHS(NOW(), -12), 'MM')) SELECT mese, COUNT(*) AS posizioni_nuove, ROUND(COUNT(*) / 1000000.0, 1) AS milioni FROM nuove GROUP BY mese ORDER BY mese"
+    },
+    {
+      "query-data-id": "andamento_mensile_posizioni_debitorie_pagate_mese_corrente",
+      "sql": "SELECT TRUNC(g.payment_date_time, 'MM') AS mese, COUNT(DISTINCT po.after.payment_position_id) AS posizioni_pagate, ROUND(COUNT(DISTINCT po.after.payment_position_id) / 1000000.0, 1) AS milioni FROM pagopa.gold_payments g JOIN pagopa.silver_gpd_payment_option po ON g.iuv = po.after.iuv AND g.pa_fiscal_code = po.after.organization_fiscal_code JOIN pagopa.silver_gpd_payment_position pp ON pp.after.id = po.after.payment_position_id WHERE g.payment_date_time >= TRUNC(ADD_MONTHS(NOW(), -12), 'MM') AND po.op IN ('r', 'c', 'u') AND pp.op IN ('r', 'c', 'u') GROUP BY 1 ORDER BY 1"
+    },
+    {
+      "query-data-id": "top_10_enti_per_posizioni_debitorie_aperte",
+      "sql": "SELECT COALESCE(after.company_name, 'N/D') AS ente, COUNT(*) AS posizioni_aperte, ROUND(COUNT(*) / 1000000.0, 1) AS milioni FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND after.status IN ('VALID', 'PARTIALLY_PAID') GROUP BY COALESCE(after.company_name, 'N/D') ORDER BY posizioni_aperte DESC LIMIT 10"
+    }
+  ]
+}

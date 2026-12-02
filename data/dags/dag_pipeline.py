@@ -18,7 +18,7 @@ def job(name: str) -> CdeRunJobOperator:
 
 with DAG(
     dag_id=f"{DP_NAME}-pipeline-{ENV}",
-    schedule=None,  # TODO: cron della pipeline
+    schedule="0 5 * * *",
     start_date=datetime(2026, 1, 1),
     catchup=False,
     max_active_runs=1,
@@ -26,4 +26,5 @@ with DAG(
     default_args={"owner": "${dp.owner}", "retries": 1, "retry_delay": timedelta(minutes=10)},
     tags=["data-product", DP_NAME, DOMAIN],
 ) as dag:
-    job("gpd_data_extraction") >> job("export")
+    job("gpd_data_extraction")
+   # >> job("export")

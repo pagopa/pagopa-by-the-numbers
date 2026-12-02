@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import logging
 import re
 import sys
@@ -39,6 +40,13 @@ BLOB_API_VERSION = "2018-11-09"
 RETRY_WAITS_SECONDS = (5, 15)
 
 Upload = Callable[[str, bytes], int]
+
+def export_json(df, blob_path, upload):
+    """Converte il DataFrame in JSON e lo carica su Azure tramite la funzione upload."""
+    rows = [json.loads(row) for row in df.toJSON().collect()]
+    payload = json.dumps(rows, indent=2, ensure_ascii=False, default=str).encode("utf-8")
+    status = upload(blob_path, payload)
+    logger.info("%d righe -> %s (HTTP %s)", len(rows), blob_path, status)
 
 
 def arrow_type(spark_type: str) -> pa.DataType:

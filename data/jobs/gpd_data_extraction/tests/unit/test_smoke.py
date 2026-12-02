@@ -1,26 +1,27 @@
-import logging
+import json
 from types import SimpleNamespace
 
 import pytest
 from gpd_data_extraction.entrypoints import run_gpd_data_extraction
 
 
+class FakeDataFrame:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def toJSON(self):
+        return SimpleNamespace(collect=lambda: [json.dumps(r) for r in self._rows])
+
+
 class FakeSpark:
     """Al posto della SparkSession: i test non avviano Spark, che vuole Java."""
 
     def __init__(self):
-        self.read = []
-
-    def table(self, name):
-        self.read.append(name)
-        return self
+        self.executed_queries = []
 
     def sql(self, query):
-        self.read.append(query)
-        return self
-
-    def show(self, **kwargs):
-        pass
+        self.executed_queries.append(query)
+        return FakeDataFrame([{"totale": 42}])
 
 
 @pytest.fixture
@@ -31,16 +32,62 @@ def spark(monkeypatch):
     return fake
 
 
-@pytest.mark.parametrize("env", ["dev", "test", "prod"])
-def test_main(monkeypatch, caplog, spark, env):
+@pytest.fixture
+def sample_queries(tmp_path, monkeypatch):
+    queries_file = tmp_path / "queries_gpd.json"
+    queries_file.write_text(
+        json.dumps({"queries": [{"query-data-id": "q1", "sql": "SELECT 42 AS totale;"}]}),
+        encoding="utf-8",
+    )
+    local_out = tmp_path / "test_output_gpd_estrazione.json"
+    monkeypatch.setattr(run_gpd_data_extraction, "QUERIES_FILE_PATH", str(queries_file))
+    monkeypatch.setattr(run_gpd_data_extraction, "LOCAL_BACKUP_JSON_PATH", str(local_out))
+    return local_out
+
+
+def test_main_dev_salva_locale(monkeypatch, spark, sample_queries):
+    monkeypatch.setenv("ENV", "dev")
+    run_gpd_data_extraction.main([])
+
+    assert spark.executed_queries == ["SELECT 42 AS totale"]
+    assert sample_queries.exists()
+    assert json.loads(sample_queries.read_text(encoding="utf-8")) == {"q1": [{"totale": 42}]}
+
+
+@pytest.mark.parametrize("env", ["test", "prod"])
+def test_main_upload_azure(monkeypatch, spark, sample_queries, tmp_path, env):
     monkeypatch.setenv("ENV", env)
-    with caplog.at_level(logging.INFO):
-        run_gpd_data_extraction.main([])
-    assert spark.read == ["SHOW DATABASES"]
-    assert ("Scrittura disattivata" in caplog.text) == (env == "dev")
 
+    secret_dir = tmp_path / "secrets" / "dqf-blob-sas"
+    secret_dir.mkdir(parents=True)
+    (secret_dir / "sas_token").write_text("sv=2024&sig=fake", encoding="utf-8")
+    monkeypatch.setattr(run_gpd_data_extraction, "SECRETS_DIR", tmp_path / "secrets")
 
-def test_legge_le_input_port(spark):
-    run_gpd_data_extraction.main(["--input-database", "pagopa"])
-    tables = [f"pagopa.{table}" for table in run_gpd_data_extraction.INPUT_TABLES]
-    assert spark.read == (tables or ["SHOW DATABASES"])
+    uploaded = {}
+
+    def fake_upload_blob(account, container, blob, data, sas_token):
+        uploaded.update(account=account, container=container, blob=blob, data=data, sas_token=sas_token)
+        return 201
+
+    monkeypatch.setattr(run_gpd_data_extraction, "upload_blob", fake_upload_blob)
+
+    run_gpd_data_extraction.main(
+        [
+            "--account",
+            "acc",
+            "--container",
+            "cont",
+            "--credential",
+            "dqf-blob-sas",
+            "--prefix",
+            "dp-gpd",
+        ]
+    )
+
+    assert spark.executed_queries == ["SELECT 42 AS totale"]
+    assert not sample_queries.exists()
+    assert uploaded["account"] == "acc"
+    assert uploaded["container"] == "cont"
+    assert uploaded["blob"] == "dp-gpd/gpd_results.json"
+    assert uploaded["sas_token"] == "sv=2024&sig=fake"
+    assert json.loads(uploaded["data"].decode("utf-8")) == {"q1": [{"totale": 42}]}

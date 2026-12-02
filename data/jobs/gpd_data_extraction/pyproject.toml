@@ -23,5 +23,8 @@ run-gpd_data_extraction = "gpd_data_extraction.entrypoints.run_gpd_data_extracti
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"*" = ["*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

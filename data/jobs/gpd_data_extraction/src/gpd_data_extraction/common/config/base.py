@@ -7,4 +7,4 @@ from dataclasses import dataclass
 class AppConfig:
     env: str
     log_level: str = "INFO"
-    write_enabled: bool = True
+    write_enabled: bool = False
