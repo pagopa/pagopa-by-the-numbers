@@ -16,9 +16,9 @@ import logging
 
 from pyspark.sql import SparkSession
 
-from export.blob import export_table, read_sas_token, upload_blob
-from export.common.config import load_config
-from export.common.logging import setup_logging
+from archive.export.src.export.blob import export_table, read_sas_token, upload_blob
+from archive.export.src.export.common.config import load_config
+from archive.export.src.export.common.logging import setup_logging
 
 logger = logging.getLogger(__name__)
 

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 pytest.importorskip("pyarrow")
-from export.entrypoints import run_export  # noqa: E402
+from archive.export.src.export.entrypoints import run_export  # noqa: E402
 
 ARGS = ["--database", "pagopa", "--account", "acc", "--container", "cont", "--credential", "sas", "--prefix", "dp-x"]
 

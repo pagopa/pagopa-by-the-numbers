@@ -33,16 +33,15 @@ def spark(monkeypatch):
 
 
 @pytest.fixture
-def sample_queries(tmp_path, monkeypatch):
+def sample_queries(monkeypatch, tmp_path):
     queries_file = tmp_path / "queries_gpd.json"
-    queries_file.write_text(
-        json.dumps({"queries": [{"query-data-id": "q1", "sql": "SELECT 42 AS totale;"}]}),
-        encoding="utf-8",
-    )
-    local_out = tmp_path / "test_output_gpd_estrazione.json"
-    monkeypatch.setattr(run_gpd_data_extraction, "QUERIES_FILE_PATH", str(queries_file))
-    monkeypatch.setattr(run_gpd_data_extraction, "LOCAL_BACKUP_JSON_PATH", str(local_out))
-    return local_out
+    payload='{"queries": [{"query-data-id": "q1", "sql": "SELECT 42 AS totale"}]}'
+    queries_file.write_text(payload, encoding="utf-8")
+    monkeypatch.setattr(run_gpd_data_extraction, "QUERIES_FILE_PATH", queries_file)
+    monkeypatch.setattr(run_gpd_data_extraction, "QUERIES_FILE_PATH_TEST", queries_file)
+    out_file = tmp_path / "test_output_gpd_estrazione.json"
+    monkeypatch.setattr(run_gpd_data_extraction, "LOCAL_BACKUP_JSON_PATH", str(out_file))
+    return out_file
 
 
 def test_main_dev_salva_locale(monkeypatch, spark, sample_queries):

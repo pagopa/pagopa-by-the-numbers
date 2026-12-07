@@ -1,0 +1,44 @@
+{
+  "queries": [
+    {
+      "query-data-id": "totale_transato",
+      "sql": "WITH p AS (SELECT payment_id, MAX(payment_amount) AS importo FROM pagopa.gold_positive_denorm WHERE payment_date_time >= TRUNC(NOW(), 'MM') GROUP BY payment_id) SELECT ROUND(SUM(importo) / 100.0, 2) AS totale_transato FROM p"
+    },
+    {
+      "query-data-id": "transazioni_positive",
+      "sql": "SELECT COUNT(DISTINCT payment_id) AS transazioni_positive FROM pagopa.gold_positive_denorm WHERE payment_date_time >= TRUNC(NOW(), 'MM')"
+    },
+    {
+      "query-data-id": "transazioni_negative",
+      "sql": "SELECT COUNT(DISTINCT payment_id) AS transazioni_negative FROM pagopa.gold_payments_negative WHERE payment_date_time >= TRUNC(NOW(), 'MM')"
+    },
+    {
+      "query-data-id": "ticket_medio",
+      "sql": "WITH p AS (SELECT payment_id, MAX(payment_amount) AS importo FROM pagopa.gold_positive_denorm WHERE payment_date_time >= TRUNC(NOW(), 'MM') GROUP BY payment_id) SELECT ROUND(AVG(importo) / 100.0, 2) AS ticket_medio FROM p"
+    },
+    {
+      "query-data-id": "positive_per_mese",
+      "sql": "SELECT TRUNC(payment_date_time, 'MM') AS mese, COUNT(DISTINCT payment_id) AS transazioni_positive FROM pagopa.gold_positive_denorm WHERE payment_date_time >= TRUNC(ADD_MONTHS(NOW(), -12), 'MM') GROUP BY TRUNC(payment_date_time, 'MM') ORDER BY mese"
+    },
+    {
+      "query-data-id": "negative_per_mese",
+      "sql": "SELECT TRUNC(payment_date_time, 'MM') AS mese, COUNT(DISTINCT payment_id) AS transazioni_negative FROM pagopa.gold_payments_negative WHERE payment_date_time >= TRUNC(ADD_MONTHS(NOW(), -12), 'MM') GROUP BY TRUNC(payment_date_time, 'MM') ORDER BY mese"
+    },
+    {
+      "query-data-id": "transazione_per_touchpoint",
+      "sql": "WITH p AS (SELECT payment_id, MAX(payment_touchpoint) AS touchpoint FROM pagopa.gold_positive_denorm WHERE payment_date_time >= TRUNC(NOW(), 'MM') GROUP BY payment_id) SELECT COALESCE(NULLIF(TRIM(touchpoint), ''), 'ALTRO') AS touchpoint, COUNT(*) AS transazioni, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS percentuale FROM p GROUP BY COALESCE(NULLIF(TRIM(touchpoint), ''), 'ALTRO') ORDER BY transazioni DESC"
+    },
+    {
+      "query-data-id": "transazione_per_payment_method",
+      "sql": "WITH p AS (SELECT payment_id, MAX(payment_method) AS metodo FROM pagopa.gold_positive_denorm WHERE payment_date_time >= TRUNC(NOW(), 'MM') GROUP BY payment_id) SELECT COALESCE(NULLIF(TRIM(metodo), ''), 'ALTRO') AS payment_method, COUNT(*) AS transazioni, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS percentuale FROM p GROUP BY COALESCE(NULLIF(TRIM(metodo), ''), 'ALTRO') ORDER BY transazioni DESC"
+    },
+    {
+      "query-data-id": "categorie_di_errore_sulle_negative",
+      "sql": "WITH n AS (SELECT payment_id, MAX(use_case) AS categoria FROM pagopa.gold_payments_negative WHERE payment_date_time >= TRUNC(NOW(), 'MM') GROUP BY payment_id) SELECT COALESCE(NULLIF(TRIM(categoria), ''), 'ALTRO') AS categoria_errore, COUNT(*) AS transazioni, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS percentuale FROM n GROUP BY COALESCE(NULLIF(TRIM(categoria), ''), 'ALTRO') ORDER BY transazioni DESC"
+    },
+    {
+      "query-data-id": "top_10_psp_per_volume",
+      "sql": "WITH p AS (SELECT payment_id, MAX(payment_amount) AS importo, MAX(payment_psp_id) AS psp_id, MAX(payment_psp_name) AS psp_name FROM pagopa.gold_positive_denorm WHERE payment_date_time >= TRUNC(NOW(), 'MM') GROUP BY payment_id) SELECT psp_id, MAX(psp_name) AS psp, COUNT(*) AS transazioni, ROUND(SUM(importo) / 100.0, 2) AS importo FROM p GROUP BY psp_id ORDER BY importo DESC LIMIT 10"
+    }
+  ]
+}

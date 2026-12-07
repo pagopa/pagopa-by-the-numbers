@@ -16,6 +16,7 @@ args:
 - --container=${env.export.container}
 - --credential=${env.export.credential}
 - --prefix=${dp.name}
+- --dry-run 
 sizing:
   driverCores: 1
   driverMemory: 2g

@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 # CONFIGURAZIONE FILE E PARAMETRI AZURE
 # ==============================================================================
 QUERIES_FILE_PATH = files("gpd_data_extraction.entrypoints").joinpath("queries_gpd.json")
+QUERIES_FILE_PATH_TEST = files("gpd_data_extraction.entrypoints").joinpath("queries_gpd_test.json")
 LOCAL_BACKUP_JSON_PATH = "test_output_gpd_estrazione.json"
 OUTPUT_JSON_FILENAME = "gpd_results.json"
 
@@ -100,6 +101,7 @@ def main(argv=None):
     parser.add_argument("--container", help="container dei blob")
     parser.add_argument("--credential", help="workload credential con il file sas_token")
     parser.add_argument("--prefix", help="cartella nel container: il nome del data product")
+    parser.add_argument("--dry-run", action="store_true", help="valida e logga il JSON senza caricarlo su Azure")
     args = parser.parse_args(argv)
 
     config = load_config()
@@ -116,14 +118,15 @@ def main(argv=None):
     # --------------------------------------------------------------------------
     # STEP 3: Lettura e validazione del file JSON contenente le query
     # --------------------------------------------------------------------------
+    target_path = QUERIES_FILE_PATH_TEST if config.env == "test" else QUERIES_FILE_PATH
     try:
         raw_queries = (
-            Path(QUERIES_FILE_PATH).read_text(encoding="utf-8")
-            if isinstance(QUERIES_FILE_PATH, (str, Path))
-            else QUERIES_FILE_PATH.read_text(encoding="utf-8")
+            Path(target_path).read_text(encoding="utf-8")
+            if isinstance(target_path, (str, Path))
+            else target_path.read_text(encoding="utf-8")
         )
     except FileNotFoundError:
-        logger.error("File delle query non trovato: %s", QUERIES_FILE_PATH)
+        logger.error("File delle query non trovato: %s", target_path)
         return
 
     data = json.loads(raw_queries)
@@ -146,6 +149,10 @@ def main(argv=None):
         output_path.write_text(json_output, encoding="utf-8")
         logger.info("File JSON di sviluppo salvato in: %s", output_path.resolve())
         logger.info("Contenuto estratto:\n%s", json_output)
+        return
+    if args.dry_run:
+        logger.info("Dry-run attivo: JSON generato correttamente (%d byte)", len(json_output.encode("utf-8")))
+        logger.info("Anteprima JSON:\n%s", json_output)
         return
 
     missing = [f"--{name}" for name in ("account", "container", "credential") if not getattr(args, name)]
