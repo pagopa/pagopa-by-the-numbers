@@ -1,4 +1,4 @@
-name: dp-gpd-bizevent-pagopa-by-the-numbers
+name: dp-pagopa-by-the-numbers
 domain: gpd_bizevent
 version: 0.1.0
 description: Calcolo numeriche relative a gpd e BizEvent per dashboard su QA Hub

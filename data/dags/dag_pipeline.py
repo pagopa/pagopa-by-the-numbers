@@ -26,5 +26,5 @@ with DAG(
     default_args={"owner": "${dp.owner}", "retries": 1, "retry_delay": timedelta(minutes=10)},
     tags=["data-product", DP_NAME, DOMAIN],
 ) as dag:
-    job("gpd_data_extraction")>> job("biz_event_data_extraction")
+    job("gpd_data_extraction")>> job("biz_event_data_extraction")>> job("fatturazione_data_extraction")
    # >> job("export")
