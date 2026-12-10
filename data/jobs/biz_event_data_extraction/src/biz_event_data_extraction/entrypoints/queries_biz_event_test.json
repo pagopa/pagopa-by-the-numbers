@@ -1,8 +1,8 @@
 {
   "queries": [
     {
-      "query-data-id": "totale_transato",
-      "sql": "WITH p AS (SELECT payment_id, MAX(payment_amount) AS importo FROM pagopa.gold_positive_denorm WHERE payment_date_time >= TRUNC(NOW(), 'MM') GROUP BY payment_id) SELECT ROUND(SUM(importo) / 100.0, 2) AS totale_transato FROM p"
+      "query-data-id": "totale_transato_mese_corrente",
+      "sql": "SELECT SUM(total_amount) / 100 AS importo_euro FROM pagopa.gold_payments WHERE payment_date_time >= date_trunc('MONTH', current_timestamp())"
     }
   ]
 }
