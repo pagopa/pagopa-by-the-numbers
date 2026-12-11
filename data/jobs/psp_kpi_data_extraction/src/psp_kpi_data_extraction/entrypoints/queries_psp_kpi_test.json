@@ -1,0 +1,16 @@
+{
+  "queries": [
+    {
+      "query-data-id": "dettaglio_kpi_per_psp_ottobre",
+      "sql": "SELECT psp_id, psp_company_name, kpi_id, `start`, `end`, perc_kpi, kpi_outcome, total_kpi_sample, total_kpi_fault FROM pagopa.silver_kpi_psp WHERE `start` = concat(from_timestamp(add_months(trunc(now(), 'MM'), -2), 'yyyy-MM-dd'), 'T00:00:00Z') AND `end` = concat(from_timestamp(add_months(trunc(now(), 'MM'), -1), 'yyyy-MM-dd'), 'T00:00:00Z') ORDER BY psp_id, kpi_id"
+    },
+    {
+      "query-data-id": "conteggio_psp_tutti_ok",
+      "sql": "SELECT SUM(CASE WHEN non_ok_count = 0 THEN 1 ELSE 0 END) AS psp_tutti_ok, COUNT(*) AS numero_psp_distinti FROM ( SELECT psp_id, SUM(CASE WHEN kpi_outcome = 'OK' THEN 0 ELSE 1 END) AS non_ok_count FROM pagopa.silver_kpi_psp WHERE `start` = concat(from_timestamp(add_months(trunc(now(), 'MM'), -2), 'yyyy-MM-dd'), 'T00:00:00Z') AND `end` = concat(from_timestamp(add_months(trunc(now(), 'MM'), -1), 'yyyy-MM-dd'), 'T00:00:00Z') GROUP BY psp_id ) t"
+    },
+    {
+      "query-data-id": "elenco_peggiori_psp",
+      "sql": "SELECT psp_company_name, psp_id, SUM(CASE WHEN kpi_outcome = 'OK' THEN 1 ELSE 0 END) AS numero_ok, ( SELECT COUNT(DISTINCT kpi_id) FROM pagopa.silver_kpi_psp WHERE `start` = concat(from_timestamp(add_months(trunc(now(), 'MM'), -2), 'yyyy-MM-dd'), 'T00:00:00Z') AND `end` = concat(from_timestamp(add_months(trunc(now(), 'MM'), -1), 'yyyy-MM-dd'), 'T00:00:00Z') ) AS totale_kpi FROM pagopa.silver_kpi_psp WHERE `start` = concat(from_timestamp(add_months(trunc(now(), 'MM'), -2), 'yyyy-MM-dd'), 'T00:00:00Z') AND `end` = concat(from_timestamp(add_months(trunc(now(), 'MM'), -1), 'yyyy-MM-dd'), 'T00:00:00Z') GROUP BY psp_id, psp_company_name ORDER BY numero_ok ASC, psp_id ASC LIMIT 5"
+    }
+  ]
+}
