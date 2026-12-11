@@ -37,7 +37,7 @@ def sample_queries(monkeypatch, tmp_path):
     queries_file = tmp_path / "queries_psp_kpi.json"
     payload = '{"queries": [{"query-data-id": "q1", "sql": "SELECT 42 AS totale"}]}'
     queries_file.write_text(payload, encoding="utf-8")
-    out_file = tmp_path / "test_output_biz_event_estrazione.json"
+    out_file = tmp_path / "test_output_psp_kpi_estrazione.json"
     monkeypatch.setattr(run_psp_kpi_data_extraction, "QUERIES_FILE_PATH", queries_file)
     monkeypatch.setattr(run_psp_kpi_data_extraction, "QUERIES_FILE_PATH_TEST", queries_file)
     monkeypatch.setattr(run_psp_kpi_data_extraction, "LOCAL_BACKUP_JSON_PATH", str(out_file))

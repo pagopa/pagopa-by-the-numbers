@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query-data-id": "totale_transato_mese_corrente",
+      "sql": "SELECT SUM(total_amount) / 100 AS importo_euro FROM pagopa.gold_payments WHERE payment_date_time >= date_trunc('MONTH', current_timestamp())"
+    },
+    {
+      "query-data-id": "totale_transato_3mesi",
+      "sql": "SELECT SUM(total_amount) / 100 AS importo_euro FROM pagopa.gold_payments WHERE payment_date_time BETWEEN current_timestamp() - INTERVAL 3 MONTHS AND current_timestamp()"
+    },
+    {
+      "query-data-id": "totale_transato_anno_corrente",
+      "sql": "SELECT SUM(total_amount) / 100 AS importo_euro FROM pagopa.gold_payments WHERE payment_date_time BETWEEN date_trunc('YEAR', current_timestamp()) AND current_timestamp()"
+    },
+    {
+      "query-data-id": "transazioni_positive_mese_corrente",
+      "sql": "SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments WHERE payment_date_time >= date_trunc('MONTH', current_timestamp())"
+    },
+    {
+      "query-data-id": "transazioni_positive_3mesi",
+      "sql": "SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments WHERE payment_date_time BETWEEN current_timestamp() - INTERVAL 3 MONTHS AND current_timestamp()"
+    },
+    {
+      "query-data-id": "transazioni_positive_anno_corrente",
+      "sql": "SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments WHERE payment_date_time BETWEEN date_trunc('YEAR', current_timestamp()) AND current_timestamp()"
+    },
+    {
+      "query-data-id": "tasso_di_successo_mese_corrente",
+      "sql": "SELECT 100.0 * (p.n_transazioni / NULLIF(p.n_transazioni + n.n_transazioni, 0)) AS tasso_successo FROM (SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments WHERE payment_date_time >= date_trunc('MONTH', current_timestamp())) p CROSS JOIN (SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments_negative WHERE payment_date_time >= date_trunc('MONTH', current_timestamp())) n"
+    },
+    {
+      "query-data-id": "tasso_di_successo_3mesi",
+      "sql": "SELECT 100.0 * (p.n_transazioni / NULLIF(p.n_transazioni + n.n_transazioni, 0)) AS tasso_successo FROM (SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments WHERE payment_date_time BETWEEN ADD_MONTHS(current_timestamp(), -3) AND current_timestamp()) p CROSS JOIN (SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments_negative WHERE payment_date_time BETWEEN ADD_MONTHS(current_timestamp(), -3) AND current_timestamp()) n"
+    },
+    {
+      "query-data-id": "tasso_di_successo_anno_corrente",
+      "sql": "SELECT 100.0 * (p.n_transazioni / NULLIF(p.n_transazioni + n.n_transazioni, 0)) AS tasso_successo FROM (SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments WHERE payment_date_time BETWEEN date_trunc('YEAR', current_timestamp()) AND current_timestamp()) p CROSS JOIN (SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments_negative WHERE payment_date_time BETWEEN date_trunc('YEAR', current_timestamp()) AND current_timestamp()) n"
+    },
+    {
+      "query-data-id": "totale_posizioni_debitorie_aperte",
+      "sql": "SELECT COUNT(*) AS posizioni_aperte FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND after.status IN ('VALID', 'PARTIALLY_PAID')"
+    },
+    {
+      "query-data-id": "totale_anomalie_fatturazione",
+      "sql": "WITH chiavi_periodo AS (SELECT DISTINCT iuv, pa_fiscal_code FROM pagopa.gold_invoicing_payments WHERE daily BETWEEN date_format(date_trunc('QUARTER', current_timestamp()), 'yyyyMMdd') AND date_format(date_sub(add_months(date_trunc('QUARTER', current_timestamp()), 3), 1), 'yyyyMMdd') AND iuv IS NOT NULL AND lower(trim(iuv)) NOT IN ('', 'null') AND pa_fiscal_code IS NOT NULL), per_anno AS (SELECT COUNT(*) AS n FROM pagopa.gold_invoicing_payments t JOIN chiavi_periodo k ON t.iuv = k.iuv AND t.pa_fiscal_code = k.pa_fiscal_code WHERE t.daily <= date_format(date_sub(add_months(date_trunc('QUARTER', current_timestamp()), 3), 1), 'yyyyMMdd') GROUP BY t.iuv, t.pa_fiscal_code, substring(t.daily, 1, 4)), doppie AS (SELECT COALESCE(SUM(CASE WHEN n > 1 THEN n ELSE 0 END), 0) AS n_doppie FROM per_anno), incomplete AS (SELECT COALESCE(SUM(CASE WHEN iuv IS NULL OR lower(trim(iuv)) IN ('', 'null') THEN 1 ELSE 0 END), 0) AS n_incomplete FROM pagopa.gold_invoicing_payments WHERE daily BETWEEN date_format(date_trunc('QUARTER', current_timestamp()), 'yyyyMMdd') AND date_format(date_sub(add_months(date_trunc('QUARTER', current_timestamp()), 3), 1), 'yyyyMMdd')), totali AS (SELECT COUNT(*) AS n_totale FROM pagopa.gold_invoicing_payments WHERE daily BETWEEN date_format(date_trunc('QUARTER', current_timestamp()), 'yyyyMMdd') AND date_format(date_sub(add_months(date_trunc('QUARTER', current_timestamp()), 3), 1), 'yyyyMMdd')) SELECT ROUND(100.0 * (d.n_doppie + i.n_incomplete) / NULLIF(t.n_totale, 0), 10) AS pct_transazioni_anomale, d.n_doppie AS n_transazioni_doppie, i.n_incomplete AS n_transazioni_incomplete, d.n_doppie + i.n_incomplete AS n_transazioni_anomale, t.n_totale AS n_transazioni_totali FROM doppie d CROSS JOIN incomplete i CROSS JOIN totali t"
+    },
+    {
+      "query-data-id": "transato_mensile_anno_corrente",
+      "sql": "SELECT date_format(payment_date_time, 'yyyy-MM') AS mese, SUM(total_amount) / 100 AS importo_euro FROM pagopa.gold_payments WHERE payment_date_time >= add_months(date_trunc('MONTH', current_timestamp()), -12) AND payment_date_time < add_months(date_trunc('MONTH', current_timestamp()), 1) GROUP BY date_format(payment_date_time, 'yyyy-MM') ORDER BY mese"
+    },
+    {
+      "query-data-id": "transato_mensile_anno_precedente",
+      "sql": "SELECT date_format(payment_date_time, 'yyyy-MM') AS mese, SUM(total_amount) / 100 AS importo_euro FROM pagopa.gold_payments WHERE payment_date_time >= add_months(date_trunc('MONTH', current_timestamp()), -24) AND payment_date_time < add_months(date_trunc('MONTH', current_timestamp()), -11) GROUP BY date_format(payment_date_time, 'yyyy-MM') ORDER BY mese"
+    },
+    {
+      "query-data-id": "top_10_enti_per_transato_mese_corrente",
+      "sql": "SELECT COALESCE(pa_name, 'N/D') AS ente, SUM(total_amount) / 100 AS importo_euro FROM pagopa.gold_payments WHERE payment_date_time >= date_trunc('MONTH', current_timestamp()) GROUP BY COALESCE(pa_name, 'N/D') ORDER BY importo_euro DESC LIMIT 10"
+    },
+    {
+      "query-data-id": "top_10_enti_per_transato_3mesi",
+      "sql": "SELECT COALESCE(pa_name, 'N/D') AS ente, SUM(total_amount) / 100 AS importo_euro FROM pagopa.gold_payments WHERE payment_date_time BETWEEN ADD_MONTHS(NOW(), -3) AND NOW() GROUP BY COALESCE(pa_name, 'N/D') ORDER BY importo_euro DESC LIMIT 10"
+    },
+    {
+      "query-data-id": "top_10_enti_per_transato_anno_corrente",
+      "sql": "SELECT COALESCE(pa_name, 'N/D') AS ente, SUM(total_amount) / 100 AS importo_euro FROM pagopa.gold_payments WHERE payment_date_time BETWEEN TRUNC(NOW(), 'YYYY') AND NOW() GROUP BY COALESCE(pa_name, 'N/D') ORDER BY importo_euro DESC LIMIT 10"
+    },
+    {
+      "query-data-id": "transazioni_per_touchpoint_mese_corrente",
+      "sql": "SELECT CASE WHEN tp = 'IO' THEN 'PagoPA - App IO' WHEN tp = 'CHECKOUT' THEN 'PagoPA - Checkout' WHEN tp IN ('CHECKOUT_CART', 'WISP') THEN 'PagoPA - Sito Ente Creditore' WHEN tp = 'PaymentManager' THEN 'PagoPA - No Channel' ELSE 'PSP' END AS categoria_bi, CASE WHEN tp = 'IO' THEN 'App IO' WHEN tp = 'CHECKOUT' THEN 'Checkout' WHEN tp = 'CHECKOUT_CART' THEN 'Checkout Cart' WHEN tp = 'WISP' THEN 'WISP Service' WHEN tp = 'PaymentManager' THEN 'No Channel' ELSE 'PSP' END AS touchpoint, COUNT(iuv) AS n_transazioni, ROUND(SUM(total_amount) / 100, 2) AS importo_euro, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM ( SELECT gp.iuv, gp.total_amount, COALESCE(gtd.info_client_id, gtd.origin, '') AS tp FROM pagopa.gold_payments gp LEFT JOIN ( SELECT DISTINCT transaction_id, info_client_id, origin FROM pagopa.gold_transactions WHERE daily >= date_format((date_trunc('MONTH', current_timestamp())) - INTERVAL 7 DAYS, 'yyyyMMdd') ) gtd ON gtd.transaction_id = gp.payment_id WHERE gp.daily >= date_format(date_trunc('MONTH', current_timestamp()), 'yyyyMMdd') AND gp.payment_date_time >= date_trunc('MONTH', current_timestamp()) ) t GROUP BY 1, 2 ORDER BY 1, n_transazioni DESC"
+    },
+    {
+      "query-data-id": "transazioni_per_touchpoint_3mesi",
+      "sql": "SELECT CASE WHEN tp = 'IO' THEN 'PagoPA - App IO' WHEN tp = 'CHECKOUT' THEN 'PagoPA - Checkout' WHEN tp IN ('CHECKOUT_CART', 'WISP') THEN 'PagoPA - Sito Ente Creditore' WHEN tp = 'PaymentManager' THEN 'PagoPA - No Channel' ELSE 'PSP' END AS categoria_bi, CASE WHEN tp = 'IO' THEN 'App IO' WHEN tp = 'CHECKOUT' THEN 'Checkout' WHEN tp = 'CHECKOUT_CART' THEN 'Checkout Cart' WHEN tp = 'WISP' THEN 'WISP Service' WHEN tp = 'PaymentManager' THEN 'No Channel' ELSE 'PSP' END AS touchpoint, COUNT(iuv) AS n_transazioni, ROUND(SUM(total_amount) / 100, 2) AS importo_euro, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM ( SELECT gp.iuv, gp.total_amount, COALESCE(gtd.info_client_id, gtd.origin, '') AS tp FROM pagopa.gold_payments gp LEFT JOIN ( SELECT DISTINCT transaction_id, info_client_id, origin FROM pagopa.gold_transactions WHERE daily >= date_format((current_timestamp() - INTERVAL 3 MONTHS) - INTERVAL 7 DAYS, 'yyyyMMdd') ) gtd ON gtd.transaction_id = gp.payment_id WHERE gp.daily >= date_format(current_timestamp() - INTERVAL 3 MONTHS, 'yyyyMMdd') AND gp.payment_date_time BETWEEN current_timestamp() - INTERVAL 3 MONTHS AND current_timestamp() ) t GROUP BY 1, 2 ORDER BY 1, n_transazioni DESC"
+    },
+    {
+      "query-data-id": "transazioni_per_touchpoint_anno_corrente",
+      "sql": "SELECT CASE WHEN tp = 'IO' THEN 'PagoPA - App IO' WHEN tp = 'CHECKOUT' THEN 'PagoPA - Checkout' WHEN tp IN ('CHECKOUT_CART', 'WISP') THEN 'PagoPA - Sito Ente Creditore' WHEN tp = 'PaymentManager' THEN 'PagoPA - No Channel' ELSE 'PSP' END AS categoria_bi, CASE WHEN tp = 'IO' THEN 'App IO' WHEN tp = 'CHECKOUT' THEN 'Checkout' WHEN tp = 'CHECKOUT_CART' THEN 'Checkout Cart' WHEN tp = 'WISP' THEN 'WISP Service' WHEN tp = 'PaymentManager' THEN 'No Channel' ELSE 'PSP' END AS touchpoint, COUNT(iuv) AS n_transazioni, ROUND(SUM(total_amount) / 100, 2) AS importo_euro, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM ( SELECT gp.iuv, gp.total_amount, COALESCE(gtd.info_client_id, gtd.origin, '') AS tp FROM pagopa.gold_payments gp LEFT JOIN ( SELECT DISTINCT transaction_id, info_client_id, origin FROM pagopa.gold_transactions WHERE daily >= date_format((date_trunc('YEAR', current_timestamp())) - INTERVAL 7 DAYS, 'yyyyMMdd') ) gtd ON gtd.transaction_id = gp.payment_id WHERE gp.daily >= date_format(date_trunc('YEAR', current_timestamp()), 'yyyyMMdd') AND gp.payment_date_time BETWEEN date_trunc('YEAR', current_timestamp()) AND current_timestamp() ) t GROUP BY 1, 2 ORDER BY 1, n_transazioni DESC"
+    },
+    {
+      "query-data-id": "transazioni_per_touchpoint_mese_corrente_anno_precedente",
+      "sql": "SELECT CASE WHEN tp = 'IO' THEN 'PagoPA - App IO' WHEN tp = 'CHECKOUT' THEN 'PagoPA - Checkout' WHEN tp IN ('CHECKOUT_CART', 'WISP') THEN 'PagoPA - Sito Ente Creditore' WHEN tp = 'PaymentManager' THEN 'PagoPA - No Channel' ELSE 'PSP' END AS categoria_bi, CASE WHEN tp = 'IO' THEN 'App IO' WHEN tp = 'CHECKOUT' THEN 'Checkout' WHEN tp = 'CHECKOUT_CART' THEN 'Checkout Cart' WHEN tp = 'WISP' THEN 'WISP Service' WHEN tp = 'PaymentManager' THEN 'No Channel' ELSE 'PSP' END AS touchpoint, COUNT(iuv) AS n_transazioni, ROUND(SUM(total_amount) / 100, 2) AS importo_euro, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM (SELECT gp.iuv, gp.total_amount, COALESCE(gtd.info_client_id, gtd.origin, '') AS tp FROM pagopa.gold_payments gp LEFT JOIN (SELECT DISTINCT transaction_id, info_client_id, origin FROM pagopa.gold_transactions WHERE daily >= date_format(add_months(date_trunc('MONTH', current_timestamp()), -12) - INTERVAL 7 DAYS, 'yyyyMMdd')) gtd ON gtd.transaction_id = gp.payment_id WHERE gp.daily >= date_format(add_months(date_trunc('MONTH', current_timestamp()), -12), 'yyyyMMdd') AND gp.payment_date_time >= add_months(date_trunc('MONTH', current_timestamp()), -12) AND gp.payment_date_time < add_months(date_trunc('MONTH', current_timestamp()), -11)) t GROUP BY 1, 2 ORDER BY 1, n_transazioni DESC"
+    },
+    {
+      "query-data-id": "transazioni_per_touchpoint_3mesi_anno_precedente",
+      "sql": "SELECT CASE WHEN tp = 'IO' THEN 'PagoPA - App IO' WHEN tp = 'CHECKOUT' THEN 'PagoPA - Checkout' WHEN tp IN ('CHECKOUT_CART', 'WISP') THEN 'PagoPA - Sito Ente Creditore' WHEN tp = 'PaymentManager' THEN 'PagoPA - No Channel' ELSE 'PSP' END AS categoria_bi, CASE WHEN tp = 'IO' THEN 'App IO' WHEN tp = 'CHECKOUT' THEN 'Checkout' WHEN tp = 'CHECKOUT_CART' THEN 'Checkout Cart' WHEN tp = 'WISP' THEN 'WISP Service' WHEN tp = 'PaymentManager' THEN 'No Channel' ELSE 'PSP' END AS touchpoint, COUNT(iuv) AS n_transazioni, ROUND(SUM(total_amount) / 100, 2) AS importo_euro, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM (SELECT gp.iuv, gp.total_amount, COALESCE(gtd.info_client_id, gtd.origin, '') AS tp FROM pagopa.gold_payments gp LEFT JOIN (SELECT DISTINCT transaction_id, info_client_id, origin FROM pagopa.gold_transactions WHERE daily >= date_format(add_months(current_timestamp(), -15) - INTERVAL 7 DAYS, 'yyyyMMdd')) gtd ON gtd.transaction_id = gp.payment_id WHERE gp.daily >= date_format(add_months(current_timestamp(), -15), 'yyyyMMdd') AND gp.payment_date_time BETWEEN add_months(current_timestamp(), -15) AND add_months(current_timestamp(), -12)) t GROUP BY 1, 2 ORDER BY 1, n_transazioni DESC"
+    },
+    {
+      "query-data-id": "transazioni_per_touchpoint_anno_corrente_anno_precedente",
+      "sql": "SELECT CASE WHEN tp = 'IO' THEN 'PagoPA - App IO' WHEN tp = 'CHECKOUT' THEN 'PagoPA - Checkout' WHEN tp IN ('CHECKOUT_CART', 'WISP') THEN 'PagoPA - Sito Ente Creditore' WHEN tp = 'PaymentManager' THEN 'PagoPA - No Channel' ELSE 'PSP' END AS categoria_bi, CASE WHEN tp = 'IO' THEN 'App IO' WHEN tp = 'CHECKOUT' THEN 'Checkout' WHEN tp = 'CHECKOUT_CART' THEN 'Checkout Cart' WHEN tp = 'WISP' THEN 'WISP Service' WHEN tp = 'PaymentManager' THEN 'No Channel' ELSE 'PSP' END AS touchpoint, COUNT(iuv) AS n_transazioni, ROUND(SUM(total_amount) / 100, 2) AS importo_euro, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM (SELECT gp.iuv, gp.total_amount, COALESCE(gtd.info_client_id, gtd.origin, '') AS tp FROM pagopa.gold_payments gp LEFT JOIN (SELECT DISTINCT transaction_id, info_client_id, origin FROM pagopa.gold_transactions WHERE daily >= date_format(add_months(date_trunc('YEAR', current_timestamp()), -12) - INTERVAL 7 DAYS, 'yyyyMMdd')) gtd ON gtd.transaction_id = gp.payment_id WHERE gp.daily >= date_format(add_months(date_trunc('YEAR', current_timestamp()), -12), 'yyyyMMdd') AND gp.payment_date_time BETWEEN add_months(date_trunc('YEAR', current_timestamp()), -12) AND add_months(current_timestamp(), -12)) t GROUP BY 1, 2 ORDER BY 1, n_transazioni DESC"
+    },
+    {
+      "query-data-id": "transazioni_per_payment_method_mese_corrente",
+      "sql": "SELECT COALESCE(NULLIF(TRIM(payment_method), ''), 'NON VALORIZZATO') AS payment_method, COUNT(iuv) AS transazioni, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM pagopa.gold_payments WHERE payment_date_time >= date_trunc('MONTH', current_timestamp()) GROUP BY 1 ORDER BY transazioni DESC"
+    },
+    {
+      "query-data-id": "transazioni_per_payment_method_3mesi",
+      "sql": "SELECT COALESCE(NULLIF(TRIM(payment_method), ''), 'NON VALORIZZATO') AS payment_method, COUNT(iuv) AS transazioni, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM pagopa.gold_payments WHERE payment_date_time BETWEEN current_timestamp() - INTERVAL 3 MONTHS AND current_timestamp() GROUP BY 1 ORDER BY transazioni DESC"
+    },
+    {
+      "query-data-id": "transazioni_per_payment_method_anno_corrente",
+      "sql": "SELECT COALESCE(NULLIF(TRIM(payment_method), ''), 'NON VALORIZZATO') AS payment_method, COUNT(iuv) AS transazioni, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM pagopa.gold_payments WHERE payment_date_time BETWEEN date_trunc('YEAR', current_timestamp()) AND current_timestamp() GROUP BY 1 ORDER BY transazioni DESC"
+    }
+  ]
+}
