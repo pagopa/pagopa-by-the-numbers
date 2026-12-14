@@ -1,0 +1,3 @@
+from panoramica_top_10_enti_data_extraction.entrypoints.run_panoramica_top_10_enti_data_extraction import main
+
+main()

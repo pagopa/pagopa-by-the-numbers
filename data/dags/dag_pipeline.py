@@ -27,7 +27,10 @@ with DAG(
     tags=["data-product", DP_NAME, DOMAIN],
 ) as dag:
     (
-    job("gpd_data_extraction")>> job("biz_event_data_extraction")>> job("fatturazione_data_extraction")
-    >> job("psp_kpi_data_extraction")>> job("panoramica_data_extraction")
+    job("gpd_data_extraction")>> job("gpd_top_10_enti_data_extraction")
+    >> job("biz_event_data_extraction")
+    >> job("fatturazione_data_extraction")
+    >> job("psp_kpi_data_extraction")
+    >> job("panoramica_data_extraction")>> job("panoramica_top_10_enti_data_extraction")
     )
    # >> job("export")
