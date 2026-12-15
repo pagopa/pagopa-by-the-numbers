@@ -2,7 +2,7 @@
 {
   "queries": [
     {
-      "query-data-id": "dettaglio_kpi_per_psp_ottobre",
+      "query-data-id": "dettaglio_kpi_per_psp_mese -2",
       "sql": "SELECT psp_id, psp_company_name, kpi_id, `start`, `end`, perc_kpi, kpi_outcome, total_kpi_sample, total_kpi_fault FROM pagopa.silver_kpi_psp WHERE `start` = concat(date_format(add_months(trunc(current_date(), 'MM'), -2), 'yyyy-MM-dd'), 'T00:00:00Z') AND `end` = concat(date_format(add_months(trunc(current_date(), 'MM'), -1), 'yyyy-MM-dd'), 'T00:00:00Z') ORDER BY psp_id, kpi_id"
     },
     {
