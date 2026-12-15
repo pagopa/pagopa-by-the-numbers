@@ -50,7 +50,8 @@ def test_main_dev_salva_locale(monkeypatch, spark, sample_queries):
 
     assert spark.executed_queries == ["SELECT 42 AS totale"]
     assert sample_queries.exists()
-    assert json.loads(sample_queries.read_text(encoding="utf-8")) == {"q1": [{"totale": 42}]}
+    expected = {"queries": [{"query-data-id": "q1", "valori": [{"totale": 42}]}]}
+    assert json.loads(sample_queries.read_text(encoding="utf-8")) == expected
 
 
 @pytest.mark.parametrize("env", ["test", "prod"])
@@ -89,4 +90,5 @@ def test_main_upload_azure(monkeypatch, spark, sample_queries, tmp_path, env):
     assert uploaded["container"] == "cont"
     assert uploaded["blob"] == "dp-gpd/biz_event_results.json"
     assert uploaded["sas_token"] == "sv=2024&sig=fake"
-    assert json.loads(uploaded["data"].decode("utf-8")) == {"q1": [{"totale": 42}]}
+    expected = {"queries": [{"query-data-id": "q1", "valori": [{"totale": 42}]}]}
+    assert json.loads(uploaded["data"].decode("utf-8")) == expected

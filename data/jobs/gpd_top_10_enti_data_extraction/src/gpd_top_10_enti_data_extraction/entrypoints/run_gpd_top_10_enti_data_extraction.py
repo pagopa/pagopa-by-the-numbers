@@ -35,7 +35,7 @@ RETRY_WAITS_SECONDS = (5, 15)
 # ==============================================================================
 def execute_queries_to_json(spark, queries):
     """Esegue ogni query su Spark SQL e raggruppa i risultati in un unico JSON."""
-    risultati = {}
+    risultati = []
 
     for item in queries:
         query_id = item["query-data-id"]
@@ -46,10 +46,15 @@ def execute_queries_to_json(spark, queries):
 
         # Converte ogni riga estratta in oggetto JSON e la associa al suo query-data-id
         rows = df.toJSON().collect()
-        risultati[query_id] = [json.loads(row) for row in rows]
+        risultati.append(
+            {
+                "query-data-id": query_id,
+                "valori": [json.loads(row) for row in rows],
+            }
+        )
 
     # Restituisce l'intero dizionario formattato come stringa JSON
-    return json.dumps(risultati, indent=2, ensure_ascii=False, default=str)
+    return json.dumps({"queries": risultati}, indent=2, ensure_ascii=False, default=str)
 
 
 # ==============================================================================
