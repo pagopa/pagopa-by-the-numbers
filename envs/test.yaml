@@ -11,6 +11,6 @@ credentials: []
 
 # Dove il job export carica i Parquet: test e prod non scrivono mai nello stesso container.
 export:
-  account: pagopauitncoresftpsa
-  container: pagopa-by-the-numbers
-  credential: pagopa-by-the-numbers-blob-storage
+  account: pagopauitnqadqfsa
+  container: dp-export
+  credential: dqf-blob-sas
