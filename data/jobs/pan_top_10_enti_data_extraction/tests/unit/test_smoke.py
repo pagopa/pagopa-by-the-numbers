@@ -2,7 +2,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from panoramica_top_10_enti_data_extraction.entrypoints import run_panoramica_top_10_enti_data_extraction
+from pan_top_10_enti_data_extraction.entrypoints import run_pan_top_10_enti_data_extraction
 
 
 class FakeDataFrame:
@@ -28,25 +28,25 @@ class FakeSpark:
 def spark(monkeypatch):
     fake = FakeSpark()
     builder = SimpleNamespace(appName=lambda name: builder, getOrCreate=lambda: fake)
-    monkeypatch.setattr(run_panoramica_top_10_enti_data_extraction, "SparkSession", SimpleNamespace(builder=builder))
+    monkeypatch.setattr(run_pan_top_10_enti_data_extraction, "SparkSession", SimpleNamespace(builder=builder))
     return fake
 
 
 @pytest.fixture
 def sample_queries(monkeypatch, tmp_path):
-    queries_file = tmp_path / "queries_panoramica.json"
+    queries_file = tmp_path / "queries_pan_top_10_enti.json"
     payload = '{"queries": [{"query-data-id": "q1", "sql": "SELECT 42 AS totale"}]}'
     queries_file.write_text(payload, encoding="utf-8")
-    out_file = tmp_path / "test_output_panoramica_estrazione.json"
-    monkeypatch.setattr(run_panoramica_top_10_enti_data_extraction, "QUERIES_FILE_PATH", queries_file)
-    monkeypatch.setattr(run_panoramica_top_10_enti_data_extraction, "QUERIES_FILE_PATH_TEST", queries_file)
-    monkeypatch.setattr(run_panoramica_top_10_enti_data_extraction, "LOCAL_BACKUP_JSON_PATH", str(out_file))
+    out_file = tmp_path / "test_output_pan_top_10_enti_estrazione.json"
+    monkeypatch.setattr(run_pan_top_10_enti_data_extraction, "QUERIES_FILE_PATH", queries_file)
+    monkeypatch.setattr(run_pan_top_10_enti_data_extraction, "QUERIES_FILE_PATH_TEST", queries_file)
+    monkeypatch.setattr(run_pan_top_10_enti_data_extraction, "LOCAL_BACKUP_JSON_PATH", str(out_file))
     return out_file
 
 
 def test_main_dev_salva_locale(monkeypatch, spark, sample_queries):
     monkeypatch.setenv("ENV", "dev")
-    run_panoramica_top_10_enti_data_extraction.main([])
+    run_pan_top_10_enti_data_extraction.main([])
 
     assert spark.executed_queries == ["SELECT 42 AS totale"]
     assert sample_queries.exists()
@@ -61,7 +61,7 @@ def test_main_upload_azure(monkeypatch, spark, sample_queries, tmp_path, env):
     secret_dir = tmp_path / "secrets" / "dqf-blob-sas"
     secret_dir.mkdir(parents=True)
     (secret_dir / "sas_token").write_text("sv=2024&sig=fake", encoding="utf-8")
-    monkeypatch.setattr(run_panoramica_top_10_enti_data_extraction, "SECRETS_DIR", tmp_path / "secrets")
+    monkeypatch.setattr(run_pan_top_10_enti_data_extraction, "SECRETS_DIR", tmp_path / "secrets")
 
     uploaded = {}
 
@@ -69,9 +69,9 @@ def test_main_upload_azure(monkeypatch, spark, sample_queries, tmp_path, env):
         uploaded.update(account=account, container=container, blob=blob, data=data, sas_token=sas_token)
         return 201
 
-    monkeypatch.setattr(run_panoramica_top_10_enti_data_extraction, "upload_blob", fake_upload_blob)
+    monkeypatch.setattr(run_pan_top_10_enti_data_extraction, "upload_blob", fake_upload_blob)
 
-    run_panoramica_top_10_enti_data_extraction.main(
+    run_pan_top_10_enti_data_extraction.main(
         [
             "--account",
             "acc",
@@ -88,7 +88,7 @@ def test_main_upload_azure(monkeypatch, spark, sample_queries, tmp_path, env):
     assert not sample_queries.exists()
     assert uploaded["account"] == "acc"
     assert uploaded["container"] == "cont"
-    assert uploaded["blob"] == "dp-gpd/panoramica_top_10_enti_results.json"
+    assert uploaded["blob"] == "dp-gpd/pan_top_10_enti_results.json"
     assert uploaded["sas_token"] == "sv=2024&sig=fake"
     expected = {"queries": [{"query-data-id": "q1", "valori": [{"totale": 42}]}]}
     assert json.loads(uploaded["data"].decode("utf-8")) == expected

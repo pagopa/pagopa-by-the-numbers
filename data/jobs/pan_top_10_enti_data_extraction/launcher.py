@@ -1,0 +1,3 @@
+from pan_top_10_enti_data_extraction.entrypoints.run_pan_top_10_enti_data_extraction import main
+
+main()

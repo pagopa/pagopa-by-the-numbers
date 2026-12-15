@@ -10,8 +10,8 @@ from pathlib import Path
 
 from pyspark.sql import SparkSession
 
-from panoramica_top_10_enti_data_extraction.common.config import load_config
-from panoramica_top_10_enti_data_extraction.common.logging import setup_logging
+from pan_top_10_enti_data_extraction.common.config import load_config
+from pan_top_10_enti_data_extraction.common.logging import setup_logging
 
 logger = logging.getLogger(__name__)
 
@@ -19,13 +19,13 @@ logger = logging.getLogger(__name__)
 # CONFIGURAZIONE FILE E PARAMETRI AZURE
 # ==============================================================================
 QUERIES_FILE_PATH = files(
-    "panoramica_top_10_enti_data_extraction.entrypoints"
-).joinpath("queries_panoramica_top_10_enti.json")
+    "pan_top_10_enti_data_extraction.entrypoints"
+).joinpath("queries_pan_top_10_enti.json")
 QUERIES_FILE_PATH_TEST = files(
-    "panoramica_top_10_enti_data_extraction.entrypoints"
-).joinpath("queries_panoramica_top_10_enti_test.json")
-LOCAL_BACKUP_JSON_PATH = "test_output_panoramica_top_10_enti_estrazione.json"
-OUTPUT_JSON_FILENAME = "panoramica_top_10_enti_results.json"
+    "pan_top_10_enti_data_extraction.entrypoints"
+).joinpath("queries_pan_top_10_enti_test.json")
+LOCAL_BACKUP_JSON_PATH = "test_output_pan_top_10_enti_estrazione.json"
+OUTPUT_JSON_FILENAME = "pan_top_10_enti_results.json"
 
 SECRETS_DIR = Path("/etc/dex/secrets")
 BLOB_API_VERSION = "2018-11-09"
@@ -121,7 +121,7 @@ def main(argv=None):
     # STEP 2: Inizializzazione della sessione Spark (con supporto metastore Hive/Impala)
     # --------------------------------------------------------------------------
     spark = (
-        SparkSession.builder.appName("panoramica_top_10_enti_data_extraction").getOrCreate()
+        SparkSession.builder.appName("pan_top_10_enti_data_extraction").getOrCreate()
     )
 
     # --------------------------------------------------------------------------
