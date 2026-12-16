@@ -31,6 +31,7 @@ with DAG(
     >> job("biz_event_data_extraction")
     >> job("fatturazione_data_extraction")
     >> job("psp_kpi_data_extraction")
-    >> job("panoramica_data_extraction")>> job("pan_top_10_enti_data_extraction")>> job("gpd_top_10_enti_data_extraction")
+    >> job("panoramica_data_extraction")
+    >> job("pan_top_10_enti_data_extraction")>> job("gpd_top_10_enti_data_extraction")
     )
    # >> job("export")

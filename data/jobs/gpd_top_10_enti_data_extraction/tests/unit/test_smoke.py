@@ -13,11 +13,26 @@ class FakeDataFrame:
         return SimpleNamespace(collect=lambda: [json.dumps(r) for r in self._rows])
 
 
+class FakeCatalog:
+    def __init__(self):
+        self.cached = set()
+
+    def cacheTable(self, name):
+        self.cached.add(name)
+
+    def uncacheTable(self, name):
+        self.cached.discard(name)
+
+    def tableExists(self, name):
+        return name in self.cached
+
+
 class FakeSpark:
     """Al posto della SparkSession: i test non avviano Spark, che vuole Java."""
 
     def __init__(self):
         self.executed_queries = []
+        self.catalog = FakeCatalog()
 
     def sql(self, query):
         self.executed_queries.append(query)
@@ -35,7 +50,7 @@ def spark(monkeypatch):
 @pytest.fixture
 def sample_queries(monkeypatch, tmp_path):
     queries_file = tmp_path / "queries_gpd_top_10_enti.json"
-    payload='{"queries": [{"query-data-id": "q1", "sql": "SELECT 42 AS totale"}]}'
+    payload = '{"queries": [{"query-data-id": "q1", "sql": "SELECT 42 AS totale"}]}'
     queries_file.write_text(payload, encoding="utf-8")
     monkeypatch.setattr(run_gpd_top_10_enti_data_extraction, "QUERIES_FILE_PATH", queries_file)
     monkeypatch.setattr(run_gpd_top_10_enti_data_extraction, "QUERIES_FILE_PATH_TEST", queries_file)
@@ -48,7 +63,9 @@ def test_main_dev_salva_locale(monkeypatch, spark, sample_queries):
     monkeypatch.setenv("ENV", "dev")
     run_gpd_top_10_enti_data_extraction.main([])
 
-    assert spark.executed_queries == ["SELECT 42 AS totale"]
+    assert len(spark.executed_queries) == 4
+    assert spark.executed_queries[-1] == "SELECT 42 AS totale"
+    assert spark.catalog.cached == set()
     assert sample_queries.exists()
     expected = {"queries": [{"query-data-id": "q1", "valori": [{"totale": 42}]}]}
     assert json.loads(sample_queries.read_text(encoding="utf-8")) == expected
@@ -84,7 +101,12 @@ def test_main_upload_azure(monkeypatch, spark, sample_queries, tmp_path, env):
         ]
     )
 
-    assert spark.executed_queries == ["SELECT 42 AS totale"]
+    if env == "test":
+        assert spark.executed_queries == ["SELECT 42 AS totale"]
+    else:
+        assert len(spark.executed_queries) == 4
+        assert spark.executed_queries[-1] == "SELECT 42 AS totale"
+    assert spark.catalog.cached == set()
     assert not sample_queries.exists()
     assert uploaded["account"] == "acc"
     assert uploaded["container"] == "cont"

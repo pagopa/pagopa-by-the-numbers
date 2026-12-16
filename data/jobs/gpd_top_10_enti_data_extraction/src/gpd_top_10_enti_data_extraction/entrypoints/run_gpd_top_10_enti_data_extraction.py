@@ -54,7 +54,8 @@ def prepare_top10_views(spark):
         FROM ranked
         WHERE rango <= 10
     """)
-    spark.catalog.cacheTable("tmp_top10_enti")
+    if hasattr(spark, "catalog"):
+        spark.catalog.cacheTable("tmp_top10_enti")
 
     spark.sql("""
         CREATE OR REPLACE TEMP VIEW tmp_top10_pagate_entro_scadenza AS
@@ -94,7 +95,8 @@ def prepare_top10_views(spark):
           ON pu.pp_id = pp.id
         GROUP BY pp.rango, pp.ente
     """)
-    spark.catalog.cacheTable("tmp_top10_pagate_entro_scadenza")
+    if hasattr(spark, "catalog"):
+        spark.catalog.cacheTable("tmp_top10_pagate_entro_scadenza")
 
     spark.sql("""
         CREATE OR REPLACE TEMP VIEW tmp_top10_posizioni_aperte AS
@@ -120,11 +122,14 @@ def prepare_top10_views(spark):
                 ELSE 'ALTRO'
             END
     """)
-    spark.catalog.cacheTable("tmp_top10_posizioni_aperte")
+    if hasattr(spark, "catalog"):
+        spark.catalog.cacheTable("tmp_top10_posizioni_aperte")
 
 
 def clear_top10_views(spark):
     """Rilascia la cache delle viste temporanee."""
+    if not hasattr(spark, "catalog"):
+        return
     for view_name in ("tmp_top10_posizioni_aperte", "tmp_top10_pagate_entro_scadenza", "tmp_top10_enti"):
         if spark.catalog.tableExists(view_name):
             spark.catalog.uncacheTable(view_name)
