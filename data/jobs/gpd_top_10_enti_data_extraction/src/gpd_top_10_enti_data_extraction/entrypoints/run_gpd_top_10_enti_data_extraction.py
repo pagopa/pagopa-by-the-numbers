@@ -33,6 +33,103 @@ RETRY_WAITS_SECONDS = (5, 15)
 # ==============================================================================
 # FUNZIONI DI ESTRAZIONE DATI (LOGICA SPARK)
 # ==============================================================================
+def prepare_top10_views(spark):
+    """Calcola e mette in cache una sola volta i dataset aggregati per i Top 10 enti."""
+    logger.info("Pre-calcolo viste temporanee per i Top 10 enti...")
+
+    spark.sql("""
+        CREATE OR REPLACE TEMP VIEW tmp_top10_enti AS
+        WITH ranked AS (
+            SELECT
+                COALESCE(after.company_name, 'N/D') AS ente,
+                ROW_NUMBER() OVER (
+                    ORDER BY COUNT(*) DESC, COALESCE(after.company_name, 'N/D')
+                ) AS rango
+            FROM pagopa.silver_gpd_payment_position
+            WHERE op IN ('r', 'c', 'u')
+              AND after.status IN ('VALID', 'PARTIALLY_PAID')
+            GROUP BY COALESCE(after.company_name, 'N/D')
+        )
+        SELECT ente, rango
+        FROM ranked
+        WHERE rango <= 10
+    """)
+    spark.catalog.cacheTable("tmp_top10_enti")
+
+    spark.sql("""
+        CREATE OR REPLACE TEMP VIEW tmp_top10_pagate_entro_scadenza AS
+        WITH pp AS (
+            SELECT
+                p.after.id AS id,
+                s.ente AS ente,
+                s.rango AS rango
+            FROM pagopa.silver_gpd_payment_position p
+            JOIN tmp_top10_enti s
+              ON COALESCE(p.after.company_name, 'N/D') = s.ente
+            WHERE p.op IN ('r', 'c', 'u')
+              AND p.after.status NOT IN ('DRAFT', 'INVALID')
+              AND TIMESTAMP_MICROS(COALESCE(p.after.min_due_date, p.after.max_due_date))
+                  BETWEEN DATE_TRUNC('MONTH', CURRENT_TIMESTAMP()) AND CURRENT_TIMESTAMP()
+        ),
+        puntuali AS (
+            SELECT DISTINCT po.after.payment_position_id AS pp_id
+            FROM pagopa.silver_gpd_payment_option po
+            JOIN pp
+              ON pp.id = po.after.payment_position_id
+            JOIN pagopa.gold_payments g
+              ON g.iuv = po.after.iuv
+             AND g.pa_fiscal_code = po.after.organization_fiscal_code
+            WHERE po.op IN ('r', 'c', 'u')
+              AND g.payment_date_time <= CURRENT_TIMESTAMP()
+              AND DATE_TRUNC('DAY', g.payment_date_time) <= DATE_TRUNC('DAY', TIMESTAMP_MICROS(po.after.due_date))
+        )
+        SELECT
+            pp.rango,
+            pp.ente AS ente,
+            COUNT(*) AS posizioni_totali,
+            SUM(CASE WHEN pu.pp_id IS NOT NULL THEN 1 ELSE 0 END) AS pagate_entro_scadenza,
+            ROUND(100.0 * SUM(CASE WHEN pu.pp_id IS NOT NULL THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 1) AS percentuale
+        FROM pp
+        LEFT JOIN puntuali pu
+          ON pu.pp_id = pp.id
+        GROUP BY pp.rango, pp.ente
+    """)
+    spark.catalog.cacheTable("tmp_top10_pagate_entro_scadenza")
+
+    spark.sql("""
+        CREATE OR REPLACE TEMP VIEW tmp_top10_posizioni_aperte AS
+        SELECT
+            s.rango,
+            s.ente AS ente,
+            CASE
+                WHEN UPPER(p.after.service_type) IN ('GPD', 'ACA', 'WISP') THEN UPPER(p.after.service_type)
+                ELSE 'ALTRO'
+            END AS sistema,
+            COUNT(*) AS posizioni_aperte,
+            ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (PARTITION BY s.ente), 1) AS quota
+        FROM pagopa.silver_gpd_payment_position p
+        JOIN tmp_top10_enti s
+          ON COALESCE(p.after.company_name, 'N/D') = s.ente
+        WHERE p.op IN ('r', 'c', 'u')
+          AND p.after.status IN ('VALID', 'PARTIALLY_PAID')
+        GROUP BY
+            s.rango,
+            s.ente,
+            CASE
+                WHEN UPPER(p.after.service_type) IN ('GPD', 'ACA', 'WISP') THEN UPPER(p.after.service_type)
+                ELSE 'ALTRO'
+            END
+    """)
+    spark.catalog.cacheTable("tmp_top10_posizioni_aperte")
+
+
+def clear_top10_views(spark):
+    """Rilascia la cache delle viste temporanee."""
+    for view_name in ("tmp_top10_posizioni_aperte", "tmp_top10_pagate_entro_scadenza", "tmp_top10_enti"):
+        if spark.catalog.tableExists(view_name):
+            spark.catalog.uncacheTable(view_name)
+
+
 def execute_queries_to_json(spark, queries):
     """Esegue ogni query su Spark SQL e raggruppa i risultati in un unico JSON."""
     risultati = []
@@ -118,9 +215,7 @@ def main(argv=None):
     # --------------------------------------------------------------------------
     # STEP 2: Inizializzazione della sessione Spark (con supporto metastore Hive/Impala)
     # --------------------------------------------------------------------------
-    spark = (
-        SparkSession.builder.appName("gpd_top_10_enti_data_extraction").getOrCreate()
-    )
+    spark = SparkSession.builder.appName("gpd_top_10_enti_data_extraction").getOrCreate()
 
     # --------------------------------------------------------------------------
     # STEP 3: Lettura e validazione del file JSON contenente le query
@@ -144,9 +239,16 @@ def main(argv=None):
         return
 
     # --------------------------------------------------------------------------
-    # STEP 4: Esecuzione delle query e creazione dell'unico JSON di output
+    # STEP 4: Pre-calcolo viste Top 10 ed esecuzione delle query
     # --------------------------------------------------------------------------
-    json_output = execute_queries_to_json(spark, queries)
+    if config.env != "test":
+        prepare_top10_views(spark)
+
+    try:
+        json_output = execute_queries_to_json(spark, queries)
+    finally:
+        if config.env != "test":
+            clear_top10_views(spark)
 
     # --------------------------------------------------------------------------
     # STEP 5: Salvataggio (locale in dev, Azure Blob Storage negli altri ambienti)
