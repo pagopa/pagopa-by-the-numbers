@@ -63,7 +63,7 @@ def test_main_dev_salva_locale(monkeypatch, spark, sample_queries):
     monkeypatch.setenv("ENV", "dev")
     run_gpd_top_10_enti_data_extraction.main([])
 
-    assert len(spark.executed_queries) == 4
+    assert len(spark.executed_queries) == 7
     assert spark.executed_queries[-1] == "SELECT 42 AS totale"
     assert spark.catalog.cached == set()
     assert sample_queries.exists()
@@ -104,7 +104,7 @@ def test_main_upload_azure(monkeypatch, spark, sample_queries, tmp_path, env):
     if env == "test":
         assert spark.executed_queries == ["SELECT 42 AS totale"]
     else:
-        assert len(spark.executed_queries) == 4
+        assert len(spark.executed_queries) == 7
         assert spark.executed_queries[-1] == "SELECT 42 AS totale"
     assert spark.catalog.cached == set()
     assert not sample_queries.exists()

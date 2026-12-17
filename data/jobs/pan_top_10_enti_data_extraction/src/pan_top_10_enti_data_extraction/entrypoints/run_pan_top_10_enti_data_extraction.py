@@ -35,6 +35,80 @@ RETRY_WAITS_SECONDS = (5, 15)
 # ==============================================================================
 # FUNZIONI DI ESTRAZIONE DATI (LOGICA SPARK)
 # ==============================================================================
+PERIODI = {
+    "mese": "payment_date_time >= date_trunc('MONTH', current_timestamp())",
+    "3mesi": "payment_date_time BETWEEN ADD_MONTHS(NOW(), -3) AND NOW()",
+    "anno": "payment_date_time BETWEEN TRUNC(NOW(), 'YYYY') AND NOW()",
+}
+CONTEGGI_VIEW = "tmp_pan_conteggi_mensili"
+
+
+def classifica_view(periodo):
+    return f"tmp_pan_classifica_{periodo}"
+
+
+def materialize_view(spark, view_name):
+    """Forza il calcolo della vista in cache e ne stampa la durata su stdout."""
+    start = time.perf_counter()
+    spark.sql(f"SELECT COUNT(*) AS n FROM {view_name}").toJSON().collect()
+    print(f"[DURATA] pre-calcolo vista {view_name}: {time.perf_counter() - start:.2f} s", flush=True)
+
+
+def prepare_views(spark):
+    """Calcola una sola volta le classifiche dei Top 10 enti e i conteggi mensili, poi le query le leggono."""
+    logger.info("Pre-calcolo viste temporanee per i Top 10 enti...")
+    views = []
+    for periodo, filtro in PERIODI.items():
+        view = classifica_view(periodo)
+        spark.sql(f"""
+            CREATE OR REPLACE TEMP VIEW {view} AS
+            SELECT ente, importo_euro, ticket_medio, rango
+            FROM (
+                SELECT
+                    COALESCE(pa_name, 'N/D') AS ente,
+                    SUM(total_amount) / 100 AS importo_euro,
+                    ROUND(SUM(total_amount) / NULLIF(COUNT(iuv), 0) / 100, 2) AS ticket_medio,
+                    ROW_NUMBER() OVER (ORDER BY SUM(total_amount) DESC, COALESCE(pa_name, 'N/D')) AS rango
+                FROM pagopa.gold_payments
+                WHERE {filtro}
+                GROUP BY COALESCE(pa_name, 'N/D')
+            ) t
+            WHERE rango <= 10
+        """)
+        views.append(view)
+
+    spark.sql(f"""
+        CREATE OR REPLACE TEMP VIEW {CONTEGGI_VIEW} AS
+        SELECT
+            s.rango AS rango,
+            trunc(p.payment_date_time, 'MONTH') AS mese_inizio,
+            COUNT(p.iuv) AS n_transazioni
+        FROM pagopa.gold_payments p
+        JOIN {classifica_view("anno")} s
+          ON COALESCE(p.pa_name, 'N/D') = s.ente
+        WHERE p.payment_date_time >= add_months(trunc(current_date(), 'MONTH'), -12)
+        GROUP BY s.rango, trunc(p.payment_date_time, 'MONTH')
+    """)
+    views.append(CONTEGGI_VIEW)
+
+    if hasattr(spark, "catalog"):
+        for view in views:
+            spark.catalog.cacheTable(view)
+            materialize_view(spark, view)
+
+
+def clear_views(spark):
+    """Rilascia la cache delle viste temporanee."""
+    if not hasattr(spark, "catalog"):
+        return
+    for periodo in PERIODI:
+        view = classifica_view(periodo)
+        if spark.catalog.tableExists(view):
+            spark.catalog.uncacheTable(view)
+    if spark.catalog.tableExists(CONTEGGI_VIEW):
+        spark.catalog.uncacheTable(CONTEGGI_VIEW)
+
+
 def execute_queries_to_json(spark, queries):
     """Esegue ogni query su Spark SQL e raggruppa i risultati in un unico JSON."""
     risultati = []
@@ -152,9 +226,16 @@ def main(argv=None):
         return
 
     # --------------------------------------------------------------------------
-    # STEP 4: Esecuzione delle query e creazione dell'unico JSON di output
+    # STEP 4: Pre-calcolo viste Top 10 ed esecuzione delle query
     # --------------------------------------------------------------------------
-    json_output = execute_queries_to_json(spark, queries)
+    if config.env != "test":
+        prepare_views(spark)
+
+    try:
+        json_output = execute_queries_to_json(spark, queries)
+    finally:
+        if config.env != "test":
+            clear_views(spark)
 
     # --------------------------------------------------------------------------
     # STEP 5: Salvataggio (locale in dev, Azure Blob Storage negli altri ambienti)

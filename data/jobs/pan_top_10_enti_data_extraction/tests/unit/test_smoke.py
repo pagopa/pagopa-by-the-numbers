@@ -48,7 +48,8 @@ def test_main_dev_salva_locale(monkeypatch, spark, sample_queries):
     monkeypatch.setenv("ENV", "dev")
     run_pan_top_10_enti_data_extraction.main([])
 
-    assert spark.executed_queries == ["SELECT 42 AS totale"]
+    assert len(spark.executed_queries) == 5
+    assert spark.executed_queries[-1] == "SELECT 42 AS totale"
     assert sample_queries.exists()
     expected = {"queries": [{"query-data-id": "q1", "valori": [{"totale": 42}]}]}
     assert json.loads(sample_queries.read_text(encoding="utf-8")) == expected
@@ -84,7 +85,11 @@ def test_main_upload_azure(monkeypatch, spark, sample_queries, tmp_path, env):
         ]
     )
 
-    assert spark.executed_queries == ["SELECT 42 AS totale"]
+    if env == "test":
+        assert spark.executed_queries == ["SELECT 42 AS totale"]
+    else:
+        assert len(spark.executed_queries) == 5
+        assert spark.executed_queries[-1] == "SELECT 42 AS totale"
     assert not sample_queries.exists()
     assert uploaded["account"] == "acc"
     assert uploaded["container"] == "cont"

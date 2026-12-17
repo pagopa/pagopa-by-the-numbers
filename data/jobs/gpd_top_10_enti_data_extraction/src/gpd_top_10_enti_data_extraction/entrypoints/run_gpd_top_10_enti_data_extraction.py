@@ -33,6 +33,13 @@ RETRY_WAITS_SECONDS = (5, 15)
 # ==============================================================================
 # FUNZIONI DI ESTRAZIONE DATI (LOGICA SPARK)
 # ==============================================================================
+def materialize_view(spark, view_name):
+    """Forza il calcolo della vista in cache e ne stampa la durata su stdout."""
+    start = time.perf_counter()
+    spark.sql(f"SELECT COUNT(*) AS n FROM {view_name}").toJSON().collect()
+    print(f"[DURATA] pre-calcolo vista {view_name}: {time.perf_counter() - start:.2f} s", flush=True)
+
+
 def prepare_top10_views(spark):
     """Calcola e mette in cache una sola volta i dataset aggregati per i Top 10 enti."""
     logger.info("Pre-calcolo viste temporanee per i Top 10 enti...")
@@ -56,6 +63,7 @@ def prepare_top10_views(spark):
     """)
     if hasattr(spark, "catalog"):
         spark.catalog.cacheTable("tmp_top10_enti")
+        materialize_view(spark, "tmp_top10_enti")
 
     spark.sql("""
         CREATE OR REPLACE TEMP VIEW tmp_top10_pagate_entro_scadenza AS
@@ -97,6 +105,7 @@ def prepare_top10_views(spark):
     """)
     if hasattr(spark, "catalog"):
         spark.catalog.cacheTable("tmp_top10_pagate_entro_scadenza")
+        materialize_view(spark, "tmp_top10_pagate_entro_scadenza")
 
     spark.sql("""
         CREATE OR REPLACE TEMP VIEW tmp_top10_posizioni_aperte AS
@@ -124,6 +133,7 @@ def prepare_top10_views(spark):
     """)
     if hasattr(spark, "catalog"):
         spark.catalog.cacheTable("tmp_top10_posizioni_aperte")
+        materialize_view(spark, "tmp_top10_posizioni_aperte")
 
 
 def clear_top10_views(spark):
