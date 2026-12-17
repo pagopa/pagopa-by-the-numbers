@@ -31,6 +31,38 @@ RETRY_WAITS_SECONDS = (5, 15)
 # ==============================================================================
 # FUNZIONI DI ESTRAZIONE DATI (LOGICA SPARK)
 # ==============================================================================
+PAGAMENTI_VIEW = "tmp_gpd_pagamenti"
+
+
+def prepare_pagamenti_view(spark):
+    """Calcola una sola volta il join pagamenti/opzioni/posizioni condiviso dalle query sui pagamenti."""
+    logger.info("Pre-calcolo vista temporanea %s...", PAGAMENTI_VIEW)
+    spark.sql(f"""
+        CREATE OR REPLACE TEMP VIEW {PAGAMENTI_VIEW} AS
+        SELECT DISTINCT
+            po.after.payment_position_id AS pp_id,
+            po.after.iuv AS iuv,
+            po.after.organization_fiscal_code AS cf,
+            g.payment_date_time AS payment_date_time
+        FROM pagopa.gold_payments g
+        JOIN pagopa.silver_gpd_payment_option po
+          ON g.iuv = po.after.iuv
+         AND g.pa_fiscal_code = po.after.organization_fiscal_code
+        JOIN pagopa.silver_gpd_payment_position pp
+          ON pp.after.id = po.after.payment_position_id
+        WHERE po.op IN ('r', 'c', 'u')
+          AND pp.op IN ('r', 'c', 'u')
+    """)
+    if hasattr(spark, "catalog"):
+        spark.catalog.cacheTable(PAGAMENTI_VIEW)
+
+
+def clear_pagamenti_view(spark):
+    """Rilascia la cache della vista temporanea."""
+    if hasattr(spark, "catalog") and spark.catalog.tableExists(PAGAMENTI_VIEW):
+        spark.catalog.uncacheTable(PAGAMENTI_VIEW)
+
+
 def execute_queries_to_json(spark, queries):
     """Esegue ogni query su Spark SQL e raggruppa i risultati in un unico JSON."""
     risultati = []
@@ -40,10 +72,17 @@ def execute_queries_to_json(spark, queries):
         sql_query = item["sql"].strip().rstrip(";")
 
         logger.info("Esecuzione query-data-id='%s'", query_id)
-        df = spark.sql(sql_query)
-
-        # Converte ogni riga estratta in oggetto JSON e la associa al suo query-data-id
-        rows = df.toJSON().collect()
+        start = time.perf_counter()
+        try:
+            df = spark.sql(sql_query)
+            # Converte ogni riga estratta in oggetto JSON e la associa al suo query-data-id
+            rows = df.toJSON().collect()
+        finally:
+            # stdout, visibile nei log "stdout" del driver CDE
+            print(
+                f"[DURATA] query-data-id='{query_id}': {time.perf_counter() - start:.2f} s",
+                flush=True,
+            )
         risultati.append(
             {
                 "query-data-id": query_id,
@@ -141,9 +180,16 @@ def main(argv=None):
         return
 
     # --------------------------------------------------------------------------
-    # STEP 4: Esecuzione delle query e creazione dell'unico JSON di output
+    # STEP 4: Pre-calcolo vista pagamenti ed esecuzione delle query
     # --------------------------------------------------------------------------
-    json_output = execute_queries_to_json(spark, queries)
+    if config.env != "test":
+        prepare_pagamenti_view(spark)
+
+    try:
+        json_output = execute_queries_to_json(spark, queries)
+    finally:
+        if config.env != "test":
+            clear_pagamenti_view(spark)
 
     # --------------------------------------------------------------------------
     # STEP 5: Salvataggio (locale in dev, Azure Blob Storage negli altri ambienti)

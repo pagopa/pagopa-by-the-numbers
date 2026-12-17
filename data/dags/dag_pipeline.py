@@ -18,7 +18,7 @@ def job(name: str) -> CdeRunJobOperator:
 
 with DAG(
     dag_id=f"{DP_NAME}-pipeline-{ENV}",
-    schedule="0 3 * * *",
+    schedule="0 21 * * *",
     start_date=datetime(2026, 1, 1),
     catchup=False,
     max_active_runs=1,

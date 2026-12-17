@@ -44,10 +44,17 @@ def execute_queries_to_json(spark, queries):
         sql_query = item["sql"].strip().rstrip(";")
 
         logger.info("Esecuzione query-data-id='%s'", query_id)
-        df = spark.sql(sql_query)
-
-        # Converte ogni riga estratta in oggetto JSON e la associa al suo query-data-id
-        rows = df.toJSON().collect()
+        start = time.perf_counter()
+        try:
+            df = spark.sql(sql_query)
+            # Converte ogni riga estratta in oggetto JSON e la associa al suo query-data-id
+            rows = df.toJSON().collect()
+        finally:
+            # stdout, visibile nei log "stdout" del driver CDE
+            print(
+                f"[DURATA] query-data-id='{query_id}': {time.perf_counter() - start:.2f} s",
+                flush=True,
+            )
         risultati.append(
             {
                 "query-data-id": query_id,
