@@ -14,3 +14,5 @@ export:
   account: pagopauitnqadqfsa
   container: dp-export
   credential: dqf-blob-sas
+# Il test non scrive su Azure: i job validano il JSON senza caricarlo.
+dryRun: true

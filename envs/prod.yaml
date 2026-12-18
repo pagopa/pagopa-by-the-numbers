@@ -4,6 +4,8 @@ databases:
   data: pagopa
   inputs: pagopa
 
+dryRun: false
+
 dags:
   schedulePaused: false
 

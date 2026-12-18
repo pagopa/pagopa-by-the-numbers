@@ -191,7 +191,14 @@ def main(argv=None):
     parser.add_argument("--container", help="container dei blob")
     parser.add_argument("--credential", help="workload credential con il file sas_token")
     parser.add_argument("--prefix", help="cartella nel container: il nome del data product")
-    parser.add_argument("--dry-run", action="store_true", help="valida e logga il JSON senza caricarlo su Azure")
+    parser.add_argument(
+        "--dry-run",
+        nargs="?",
+        const=True,
+        default=False,
+        type=lambda value: value.lower() == "true",
+        help="valida e logga il JSON senza caricarlo su Azure (true/false)",
+    )
     args = parser.parse_args(argv)
 
     config = load_config()
