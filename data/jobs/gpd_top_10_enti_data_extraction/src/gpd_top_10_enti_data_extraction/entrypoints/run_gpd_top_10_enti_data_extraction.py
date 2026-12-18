@@ -33,19 +33,23 @@ RETRY_WAITS_SECONDS = (5, 15)
 # ==============================================================================
 # FUNZIONI DI ESTRAZIONE DATI (LOGICA SPARK)
 # ==============================================================================
-def materialize_view(spark, view_name):
-    """Forza il calcolo della vista in cache e ne stampa la durata su stdout."""
+def create_local_view(spark, view_name, select_sql):
+    """Calcola il risultato (poche righe), lo porta sul driver e lo registra come vista locale.
+
+    Così le query successive leggono una tabella già materializzata e Spark non può ricalcolarla.
+    """
     start = time.perf_counter()
-    spark.sql(f"SELECT COUNT(*) AS n FROM {view_name}").toJSON().collect()
+    df = spark.sql(select_sql)
+    rows = df.collect()
+    spark.createDataFrame(rows, df.schema).createOrReplaceTempView(view_name)
     print(f"[DURATA] pre-calcolo vista {view_name}: {time.perf_counter() - start:.2f} s", flush=True)
 
 
 def prepare_top10_views(spark):
-    """Calcola e mette in cache una sola volta i dataset aggregati per i Top 10 enti."""
+    """Calcola una sola volta i dataset aggregati per i Top 10 enti e li rende disponibili come viste locali."""
     logger.info("Pre-calcolo viste temporanee per i Top 10 enti...")
 
-    spark.sql("""
-        CREATE OR REPLACE TEMP VIEW tmp_top10_enti AS
+    create_local_view(spark, "tmp_top10_enti", """
         WITH ranked AS (
             SELECT
                 COALESCE(after.company_name, 'N/D') AS ente,
@@ -61,12 +65,8 @@ def prepare_top10_views(spark):
         FROM ranked
         WHERE rango <= 10
     """)
-    if hasattr(spark, "catalog"):
-        spark.catalog.cacheTable("tmp_top10_enti")
-        materialize_view(spark, "tmp_top10_enti")
 
-    spark.sql("""
-        CREATE OR REPLACE TEMP VIEW tmp_top10_pagate_entro_scadenza AS
+    create_local_view(spark, "tmp_top10_pagate_entro_scadenza", """
         WITH pp AS (
             SELECT
                 p.after.id AS id,
@@ -103,12 +103,8 @@ def prepare_top10_views(spark):
           ON pu.pp_id = pp.id
         GROUP BY pp.rango, pp.ente
     """)
-    if hasattr(spark, "catalog"):
-        spark.catalog.cacheTable("tmp_top10_pagate_entro_scadenza")
-        materialize_view(spark, "tmp_top10_pagate_entro_scadenza")
 
-    spark.sql("""
-        CREATE OR REPLACE TEMP VIEW tmp_top10_posizioni_aperte AS
+    create_local_view(spark, "tmp_top10_posizioni_aperte", """
         SELECT
             s.rango,
             s.ente AS ente,
@@ -131,18 +127,6 @@ def prepare_top10_views(spark):
                 ELSE 'ALTRO'
             END
     """)
-    if hasattr(spark, "catalog"):
-        spark.catalog.cacheTable("tmp_top10_posizioni_aperte")
-        materialize_view(spark, "tmp_top10_posizioni_aperte")
-
-
-def clear_top10_views(spark):
-    """Rilascia la cache delle viste temporanee."""
-    if not hasattr(spark, "catalog"):
-        return
-    for view_name in ("tmp_top10_posizioni_aperte", "tmp_top10_pagate_entro_scadenza", "tmp_top10_enti"):
-        if spark.catalog.tableExists(view_name):
-            spark.catalog.uncacheTable(view_name)
 
 
 def execute_queries_to_json(spark, queries):
@@ -266,11 +250,7 @@ def main(argv=None):
     if config.env != "test":
         prepare_top10_views(spark)
 
-    try:
-        json_output = execute_queries_to_json(spark, queries)
-    finally:
-        if config.env != "test":
-            clear_top10_views(spark)
+    json_output = execute_queries_to_json(spark, queries)
 
     # --------------------------------------------------------------------------
     # STEP 5: Salvataggio (locale in dev, Azure Blob Storage negli altri ambienti)

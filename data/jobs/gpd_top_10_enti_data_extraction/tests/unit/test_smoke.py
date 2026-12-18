@@ -5,26 +5,25 @@ import pytest
 from gpd_top_10_enti_data_extraction.entrypoints import run_gpd_top_10_enti_data_extraction
 
 
+class FakeView:
+    def __init__(self, registry):
+        self._registry = registry
+
+    def createOrReplaceTempView(self, name):
+        self._registry.add(name)
+
+
 class FakeDataFrame:
+    schema = "fake_schema"
+
     def __init__(self, rows):
         self._rows = rows
 
     def toJSON(self):
         return SimpleNamespace(collect=lambda: [json.dumps(r) for r in self._rows])
 
-
-class FakeCatalog:
-    def __init__(self):
-        self.cached = set()
-
-    def cacheTable(self, name):
-        self.cached.add(name)
-
-    def uncacheTable(self, name):
-        self.cached.discard(name)
-
-    def tableExists(self, name):
-        return name in self.cached
+    def collect(self):
+        return self._rows
 
 
 class FakeSpark:
@@ -32,11 +31,14 @@ class FakeSpark:
 
     def __init__(self):
         self.executed_queries = []
-        self.catalog = FakeCatalog()
+        self.local_views = set()
 
     def sql(self, query):
         self.executed_queries.append(query)
         return FakeDataFrame([{"totale": 42}])
+
+    def createDataFrame(self, rows, schema):
+        return FakeView(self.local_views)
 
 
 @pytest.fixture
@@ -63,9 +65,9 @@ def test_main_dev_salva_locale(monkeypatch, spark, sample_queries):
     monkeypatch.setenv("ENV", "dev")
     run_gpd_top_10_enti_data_extraction.main([])
 
-    assert len(spark.executed_queries) == 7
+    assert len(spark.executed_queries) == 4
     assert spark.executed_queries[-1] == "SELECT 42 AS totale"
-    assert spark.catalog.cached == set()
+    assert spark.local_views == {"tmp_top10_enti", "tmp_top10_pagate_entro_scadenza", "tmp_top10_posizioni_aperte"}
     assert sample_queries.exists()
     expected = {"queries": [{"query-data-id": "q1", "valori": [{"totale": 42}]}]}
     assert json.loads(sample_queries.read_text(encoding="utf-8")) == expected
@@ -104,9 +106,8 @@ def test_main_upload_azure(monkeypatch, spark, sample_queries, tmp_path, env):
     if env == "test":
         assert spark.executed_queries == ["SELECT 42 AS totale"]
     else:
-        assert len(spark.executed_queries) == 7
+        assert len(spark.executed_queries) == 4
         assert spark.executed_queries[-1] == "SELECT 42 AS totale"
-    assert spark.catalog.cached == set()
     assert not sample_queries.exists()
     assert uploaded["account"] == "acc"
     assert uploaded["container"] == "cont"
