@@ -16,3 +16,5 @@ export:
   credential: dqf-blob-sas
 # Il test non scrive su Azure: i job validano il JSON senza caricarlo.
 dryRun: true
+# In test niente export: i job non richiedono la credenziale di Azure.
+workloadCredentials: []

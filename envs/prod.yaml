@@ -5,6 +5,8 @@ databases:
   inputs: pagopa
 
 dryRun: false
+# Credenziali che i job montano per esportare su Azure.
+workloadCredentials: ["pagopa-by-the-numbers-blob-storage"]
 
 dags:
   schedulePaused: false

@@ -5,6 +5,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime
 from importlib.resources import files
 from pathlib import Path
 
@@ -21,7 +22,8 @@ logger = logging.getLogger(__name__)
 QUERIES_FILE_PATH = files("fatturazione_data_extraction.entrypoints").joinpath("queries_fatturazione.json")
 QUERIES_FILE_PATH_TEST = files("fatturazione_data_extraction.entrypoints").joinpath("queries_fatturazione_test.json")
 LOCAL_BACKUP_JSON_PATH = "test_output_fatturazione_estrazione.json"
-OUTPUT_JSON_FILENAME = "fatturazione_results.json"
+OUTPUT_JSON_FILENAME = "fatturazione_results_{year}.json"
+OUTPUT_FOLDER = "Fatturazione_{year}"
 
 SECRETS_DIR = Path("/etc/dex/secrets")
 BLOB_API_VERSION = "2018-11-09"
@@ -178,7 +180,9 @@ def main(argv=None):
         parser.error(f"per caricare su Azure mancano {', '.join(missing)}")
 
     sas_token = read_sas_token(args.credential)
-    blob_path = f"{args.prefix}/{OUTPUT_JSON_FILENAME}" if args.prefix else OUTPUT_JSON_FILENAME
+    year = datetime.now().year
+    blob_name = f"{OUTPUT_FOLDER.format(year=year)}/{OUTPUT_JSON_FILENAME.format(year=year)}"
+    blob_path = f"{args.prefix}/{blob_name}" if args.prefix else blob_name
 
     logger.info("Invio file JSON su Azure: %s/%s/%s", args.account, args.container, blob_path)
     status = upload_blob(

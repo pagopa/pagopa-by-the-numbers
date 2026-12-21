@@ -7,8 +7,7 @@ mountResources:
 - ${dp.name}-${job.name}-${env.name}
 env:
   ENV: ${env.name}
-workloadCredentials:
-- ${env.export.credential}
+workloadCredentials: ${env.workloadCredentials}
 args:
 - --database=${env.databases.data}
 - --input-database=${env.databases.inputs}

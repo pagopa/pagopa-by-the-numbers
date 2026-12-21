@@ -123,6 +123,7 @@ Si lavora nel Dev Container, che alla creazione lancia `make install`. Il Makefi
 | `make render ENV=test` | build, poi i file deployabili con i segnaposto risolti, in `dist/test/`; si ferma se un file contiene ancora un `TODO` |
 | `make cde-setup` | prima del primo deploy da locale: guida a configurare CLI `cde`, endpoint del vcluster e access key, poi controlla i prerequisiti su CDE (vedi [Deploy](#deploy)) |
 | `make plan ENV=test`, `make deploy ENV=test` | render, poi il deploy su CDE con la CLI `cde`: `plan` stampa i comandi, `deploy` li esegue (vedi [Deploy](#deploy)) |
+| `make deploy ENV=test ONLY_JOB=<job>` | come sopra, ma solo per il job indicato, uno qualsiasi tra le cartelle di `data/jobs/` (per esempio `ONLY_JOB=pan_top_10_enti_data_extraction`), e senza i DAG; vale anche per `plan` |
 
 Nei file deployabili (SQL, definizioni dei job, DAG) i valori si scrivono come segnaposto, risolti al deploy:
 

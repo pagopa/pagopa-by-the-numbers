@@ -10,6 +10,8 @@ FIRST_JOB := $(notdir $(firstword $(filter-out data/jobs/export,$(JOBS)) $(JOBS)
 JOB ?= $(FIRST_JOB)
 FROM ?= $(FIRST_JOB)
 ARGS ?=
+# Solo per plan e deploy: ONLY_JOB=<job> limita il deploy a quel job (nome della cartella in data/jobs/), senza i DAG. Vuoto: tutti i job e i DAG.
+ONLY_JOB ?=
 SETUP_VARS := DOMAIN USE_CASE DESCRIPTION OWNER MODULES JOB SPARK QUALITY_LAYER CONTRACTS_REF INPUTS OUTPUTS YES
 # A setup, new-job, new-port, new-observability-port e cde-setup passano solo le variabili della riga di comando: JOB ed ENV hanno un default qui sopra e PORT è comune nell'ambiente.
 cli = $(if $(filter command,$(origin $(1))),$(2))
@@ -59,10 +61,10 @@ cde-setup:
 	python dp-setup-utils/cde_setup.py $(call cli,ENV,$(ENV))
 
 plan: render
-	python dp-setup-utils/apply.py $(ENV) --plan
+	python dp-setup-utils/apply.py $(ENV) --plan $(if $(ONLY_JOB),--job $(ONLY_JOB))
 
 deploy: render
-	python dp-setup-utils/apply.py $(ENV)
+	python dp-setup-utils/apply.py $(ENV) $(if $(ONLY_JOB),--job $(ONLY_JOB))
 
 guard-deployable:
 	@if [ "$(ENV)" = "dev" ]; then echo "ENV=dev non è deployabile: usa ENV=test o ENV=prod"; exit 1; fi

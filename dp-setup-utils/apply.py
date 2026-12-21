@@ -1,6 +1,7 @@
 """Deploya il data product su CDE con la CLI cde: python-env, resource, job Spark e DAG. Le DDL restano manuali.
 
-Uso: python dp-setup-utils/apply.py <env> [--plan], dopo `make render`. Con --plan stampa i comandi senza eseguirli.
+Uso: python dp-setup-utils/apply.py <env> [--plan] [--job <job>], dopo `make render`.
+Con --plan stampa i comandi senza eseguirli; con --job deploya solo quel job, senza i DAG.
 """
 
 from __future__ import annotations
@@ -85,7 +86,9 @@ def python_env(dp: str, job: str, env: str, path: Path) -> str:
     return f"{dp}-{job}-pyenv-{env}-{digest}"
 
 
-def commands(env: str, wheels: dict[str, str], exists: Callable[[str, str], bool]) -> list[list[str]]:
+def commands(
+    env: str, wheels: dict[str, str], exists: Callable[[str, str], bool], only: str | None = None
+) -> list[list[str]]:
     ctx = render.context(env)
     dp = ctx["dp"]["name"]
     cmds: list[list[str]] = []
@@ -97,7 +100,7 @@ def commands(env: str, wheels: dict[str, str], exists: Callable[[str, str], bool
     def upload(name: str, path: str, *extra: str) -> None:
         cmds.append(["cde", "resource", "upload", "--name", name, "--local-path", path, *extra])
 
-    for job in render.jobs():
+    for job in [only] if only else render.jobs():
         name = f"{dp}-{job}-{env}"
         resource(name)
         upload(name, f"dist/wheels/{job}/{wheels[job]}")
@@ -120,7 +123,7 @@ def commands(env: str, wheels: dict[str, str], exists: Callable[[str, str], bool
                 spec["pythonEnvResource"] = pyenv
             cmds.append(spark_job(spec, create=not exists("job", spec["name"])))
 
-    dags = [path for path in render.deployable_files() if path.parent.name == "dags"]
+    dags = [] if only else [path for path in render.deployable_files() if path.parent.name == "dags"]
     if dags:
         dags_resource = f"{dp}-dags-{env}"
         resource(dags_resource)
@@ -166,6 +169,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("env", choices=render.envs())
     parser.add_argument("--plan", action="store_true", help="stampa i comandi senza eseguirli")
+    parser.add_argument("--job", choices=render.jobs(), help="deploya solo questo job, senza i DAG")
     args = parser.parse_args()
     if shutil.which("cde") is None:
         sys.exit("CLI cde non trovata: make cde-setup spiega come installarla")
@@ -175,7 +179,7 @@ def main() -> None:
     for path in ddl(args.env):
         print(f"  {path}")
     try:
-        cmds = commands(args.env, render.built_wheels(), _exists)
+        cmds = commands(args.env, render.built_wheels(), _exists, args.job)
     except ValueError as error:
         sys.exit(str(error))
     for cmd in cmds:

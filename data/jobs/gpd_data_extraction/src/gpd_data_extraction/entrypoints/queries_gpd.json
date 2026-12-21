@@ -62,7 +62,7 @@
     },
     {
       "query-data-id": "calendario_posizioni_debitorie_scadenza_8_settimane",
-      "sql": "WITH pp AS (SELECT TIMESTAMP_MICROS(COALESCE(after.min_due_date, after.max_due_date)) AS scadenza FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND after.status IN ('VALID', 'PARTIALLY_PAID')) SELECT DATE_SUB(TRUNC(scadenza, 'DD'), (DAYOFWEEK(scadenza) + 5) % 7) AS lunedi_settimana, COUNT(*) AS posizioni, ROUND(COUNT(*) / 1000000.0, 2) AS milioni FROM pp WHERE scadenza >= TRUNC(NOW(), 'DD') AND scadenza < DATE_ADD(DATE_SUB(TRUNC(NOW(), 'DD'), (DAYOFWEEK(NOW()) + 5) % 7), 56) GROUP BY 1 ORDER BY 1"
+      "sql": "WITH pp AS (SELECT TIMESTAMP_MICROS(COALESCE(after.min_due_date, after.max_due_date)) AS scadenza FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND after.status IN ('VALID', 'PARTIALLY_PAID')) SELECT DATE_SUB(CAST(scadenza AS DATE), (DAYOFWEEK(scadenza) + 5) % 7) AS lunedi_settimana, COUNT(*) AS posizioni, ROUND(COUNT(*) / 1000000.0, 2) AS milioni FROM pp WHERE scadenza >= CAST(NOW() AS DATE) AND scadenza < DATE_ADD(DATE_SUB(CAST(NOW() AS DATE), (DAYOFWEEK(NOW()) + 5) % 7), 56) GROUP BY 1 ORDER BY 1"
     },
     {
       "query-data-id": "andamento_mensile_posizioni_debitorie_create_mese_corrente",

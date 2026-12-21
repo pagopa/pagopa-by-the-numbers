@@ -92,6 +92,16 @@ def test_deploy_successivo(env, wheels):
     assert len(updates) == len(render.jobs()), "ogni job Spark si aggiorna a ogni deploy"
 
 
+def test_deploy_di_un_solo_job(env, wheels):
+    job = render.jobs()[0]
+    cmds = apply.commands(env, wheels, lambda kind, name: False, only=job)
+    text = [shlex.join(cmd) for cmd in cmds]
+    assert any(f"-{job}-{env}" in cmd for cmd in text)
+    assert not [cmd for cmd in text if "--type airflow" in cmd or "-dags-" in cmd], "con --job niente DAG"
+    others = [other for other in render.jobs() if other != job and not job.startswith(other)]
+    assert not [cmd for cmd in text for other in others if f"-{other}-{env}" in cmd]
+
+
 @pytest.fixture
 def cde(monkeypatch, wheels):
     executed: list[list[str]] = []

@@ -201,7 +201,11 @@ def test_prerequisiti_dell_export(env, cde):
     _, missing = cde
     missing.add(export["credential"])
     checks = {label: status for status, label, *_ in cde_setup.prerequisites(env)}
-    assert checks[f"workload credential {export['credential']}"] == cde_setup.MISSING, "dalla definizione del job"
+    label = f"workload credential {export['credential']}"
+    if export["credential"] in render.context(env)["env"]["workloadCredentials"]:
+        assert checks[label] == cde_setup.MISSING, "dalla definizione del job"
+    else:
+        assert label not in checks, "l'ambiente non monta la credenziale dell'export"
     container = f"container {export['container']} nello storage account {export['account']}"
     assert checks[container] == cde_setup.CHECK, "il container sta su Azure: la CLI cde non lo vede"
 

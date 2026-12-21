@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
@@ -88,7 +89,8 @@ def test_main_upload_azure(monkeypatch, spark, sample_queries, tmp_path, env):
     assert not sample_queries.exists()
     assert uploaded["account"] == "acc"
     assert uploaded["container"] == "cont"
-    assert uploaded["blob"] == "dp-gpd/fatturazione_results.json"
+    year = datetime.now().year
+    assert uploaded["blob"] == f"dp-gpd/Fatturazione_{year}/fatturazione_results_{year}.json"
     assert uploaded["sas_token"] == "sv=2024&sig=fake"
     expected = {"queries": [{"query-data-id": "q1", "valori": [{"totale": 42}]}]}
     assert json.loads(uploaded["data"].decode("utf-8")) == expected
