@@ -4,6 +4,8 @@ databases:
   data: pagopa
   inputs: pagopa
 
+dryRun: false
+
 dags:
   schedulePaused: false
 
@@ -11,6 +13,6 @@ credentials: []
 
 # Dove il job export carica i Parquet: test e prod non scrivono mai nello stesso container.
 export:
-  account: pagopauitnqadqfsa
-  container: dp-export
-  credential: dqf-blob-sas
+  account: pagopauitncoresftpsa
+  container: pagopa-by-the-numbers
+  credential: pagopa-by-the-numbers-blob-storage

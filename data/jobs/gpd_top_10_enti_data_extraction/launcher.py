@@ -1,0 +1,3 @@
+from gpd_top_10_enti_data_extraction.entrypoints.run_gpd_top_10_enti_data_extraction import main
+
+main()

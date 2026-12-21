@@ -1,0 +1,284 @@
+{
+  "queries": [
+    {
+      "query-data-id": "ente_pos1_transato_mese_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_mese WHERE rango = 1"
+    },
+    {
+      "query-data-id": "ente_pos1_transato_3mesi",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_3mesi WHERE rango = 1"
+    },
+    {
+      "query-data-id": "ente_pos1_transato_anno_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_anno WHERE rango = 1"
+    },
+    {
+      "query-data-id": "ente_pos1_ticket_medio_mese_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_mese WHERE rango = 1"
+    },
+    {
+      "query-data-id": "ente_pos1_ticket_medio_3mesi",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_3mesi WHERE rango = 1"
+    },
+    {
+      "query-data-id": "ente_pos1_ticket_medio_anno_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_anno WHERE rango = 1"
+    },
+    {
+      "query-data-id": "ente_pos1_transazioni_per_mese",
+      "sql": "WITH scelto AS ( SELECT ente FROM tmp_pan_classifica_anno WHERE rango = 1 ), mesi AS ( SELECT explode(sequence(add_months(trunc(current_date(), 'MONTH'), -12), trunc(current_date(), 'MONTH'), interval 1 month)) AS mese_inizio ), conteggi AS ( SELECT mese_inizio, n_transazioni FROM tmp_pan_conteggi_mensili WHERE rango = 1 ) SELECT s.ente AS ente, date_format(m.mese_inizio, 'yyyy-MM') AS mese, COALESCE(c.n_transazioni, 0) AS n_transazioni FROM scelto s CROSS JOIN mesi m LEFT JOIN conteggi c ON c.mese_inizio = m.mese_inizio ORDER BY m.mese_inizio"
+    },
+    {
+      "query-data-id": "ente_pos2_transato_mese_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_mese WHERE rango = 2"
+    },
+    {
+      "query-data-id": "ente_pos2_transato_3mesi",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_3mesi WHERE rango = 2"
+    },
+    {
+      "query-data-id": "ente_pos2_transato_anno_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_anno WHERE rango = 2"
+    },
+    {
+      "query-data-id": "ente_pos2_ticket_medio_mese_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_mese WHERE rango = 2"
+    },
+    {
+      "query-data-id": "ente_pos2_ticket_medio_3mesi",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_3mesi WHERE rango = 2"
+    },
+    {
+      "query-data-id": "ente_pos2_ticket_medio_anno_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_anno WHERE rango = 2"
+    },
+    {
+      "query-data-id": "ente_pos2_transazioni_per_mese",
+      "sql": "WITH scelto AS ( SELECT ente FROM tmp_pan_classifica_anno WHERE rango = 2 ), mesi AS ( SELECT explode(sequence(add_months(trunc(current_date(), 'MONTH'), -12), trunc(current_date(), 'MONTH'), interval 1 month)) AS mese_inizio ), conteggi AS ( SELECT mese_inizio, n_transazioni FROM tmp_pan_conteggi_mensili WHERE rango = 2 ) SELECT s.ente AS ente, date_format(m.mese_inizio, 'yyyy-MM') AS mese, COALESCE(c.n_transazioni, 0) AS n_transazioni FROM scelto s CROSS JOIN mesi m LEFT JOIN conteggi c ON c.mese_inizio = m.mese_inizio ORDER BY m.mese_inizio"
+    },
+    {
+      "query-data-id": "ente_pos3_transato_mese_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_mese WHERE rango = 3"
+    },
+    {
+      "query-data-id": "ente_pos3_transato_3mesi",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_3mesi WHERE rango = 3"
+    },
+    {
+      "query-data-id": "ente_pos3_transato_anno_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_anno WHERE rango = 3"
+    },
+    {
+      "query-data-id": "ente_pos3_ticket_medio_mese_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_mese WHERE rango = 3"
+    },
+    {
+      "query-data-id": "ente_pos3_ticket_medio_3mesi",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_3mesi WHERE rango = 3"
+    },
+    {
+      "query-data-id": "ente_pos3_ticket_medio_anno_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_anno WHERE rango = 3"
+    },
+    {
+      "query-data-id": "ente_pos3_transazioni_per_mese",
+      "sql": "WITH scelto AS ( SELECT ente FROM tmp_pan_classifica_anno WHERE rango = 3 ), mesi AS ( SELECT explode(sequence(add_months(trunc(current_date(), 'MONTH'), -12), trunc(current_date(), 'MONTH'), interval 1 month)) AS mese_inizio ), conteggi AS ( SELECT mese_inizio, n_transazioni FROM tmp_pan_conteggi_mensili WHERE rango = 3 ) SELECT s.ente AS ente, date_format(m.mese_inizio, 'yyyy-MM') AS mese, COALESCE(c.n_transazioni, 0) AS n_transazioni FROM scelto s CROSS JOIN mesi m LEFT JOIN conteggi c ON c.mese_inizio = m.mese_inizio ORDER BY m.mese_inizio"
+    },
+    {
+      "query-data-id": "ente_pos4_transato_mese_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_mese WHERE rango = 4"
+    },
+    {
+      "query-data-id": "ente_pos4_transato_3mesi",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_3mesi WHERE rango = 4"
+    },
+    {
+      "query-data-id": "ente_pos4_transato_anno_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_anno WHERE rango = 4"
+    },
+    {
+      "query-data-id": "ente_pos4_ticket_medio_mese_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_mese WHERE rango = 4"
+    },
+    {
+      "query-data-id": "ente_pos4_ticket_medio_3mesi",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_3mesi WHERE rango = 4"
+    },
+    {
+      "query-data-id": "ente_pos4_ticket_medio_anno_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_anno WHERE rango = 4"
+    },
+    {
+      "query-data-id": "ente_pos4_transazioni_per_mese",
+      "sql": "WITH scelto AS ( SELECT ente FROM tmp_pan_classifica_anno WHERE rango = 4 ), mesi AS ( SELECT explode(sequence(add_months(trunc(current_date(), 'MONTH'), -12), trunc(current_date(), 'MONTH'), interval 1 month)) AS mese_inizio ), conteggi AS ( SELECT mese_inizio, n_transazioni FROM tmp_pan_conteggi_mensili WHERE rango = 4 ) SELECT s.ente AS ente, date_format(m.mese_inizio, 'yyyy-MM') AS mese, COALESCE(c.n_transazioni, 0) AS n_transazioni FROM scelto s CROSS JOIN mesi m LEFT JOIN conteggi c ON c.mese_inizio = m.mese_inizio ORDER BY m.mese_inizio"
+    },
+    {
+      "query-data-id": "ente_pos5_transato_mese_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_mese WHERE rango = 5"
+    },
+    {
+      "query-data-id": "ente_pos5_transato_3mesi",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_3mesi WHERE rango = 5"
+    },
+    {
+      "query-data-id": "ente_pos5_transato_anno_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_anno WHERE rango = 5"
+    },
+    {
+      "query-data-id": "ente_pos5_ticket_medio_mese_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_mese WHERE rango = 5"
+    },
+    {
+      "query-data-id": "ente_pos5_ticket_medio_3mesi",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_3mesi WHERE rango = 5"
+    },
+    {
+      "query-data-id": "ente_pos5_ticket_medio_anno_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_anno WHERE rango = 5"
+    },
+    {
+      "query-data-id": "ente_pos5_transazioni_per_mese",
+      "sql": "WITH scelto AS ( SELECT ente FROM tmp_pan_classifica_anno WHERE rango = 5 ), mesi AS ( SELECT explode(sequence(add_months(trunc(current_date(), 'MONTH'), -12), trunc(current_date(), 'MONTH'), interval 1 month)) AS mese_inizio ), conteggi AS ( SELECT mese_inizio, n_transazioni FROM tmp_pan_conteggi_mensili WHERE rango = 5 ) SELECT s.ente AS ente, date_format(m.mese_inizio, 'yyyy-MM') AS mese, COALESCE(c.n_transazioni, 0) AS n_transazioni FROM scelto s CROSS JOIN mesi m LEFT JOIN conteggi c ON c.mese_inizio = m.mese_inizio ORDER BY m.mese_inizio"
+    },
+    {
+      "query-data-id": "ente_pos6_transato_mese_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_mese WHERE rango = 6"
+    },
+    {
+      "query-data-id": "ente_pos6_transato_3mesi",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_3mesi WHERE rango = 6"
+    },
+    {
+      "query-data-id": "ente_pos6_transato_anno_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_anno WHERE rango = 6"
+    },
+    {
+      "query-data-id": "ente_pos6_ticket_medio_mese_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_mese WHERE rango = 6"
+    },
+    {
+      "query-data-id": "ente_pos6_ticket_medio_3mesi",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_3mesi WHERE rango = 6"
+    },
+    {
+      "query-data-id": "ente_pos6_ticket_medio_anno_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_anno WHERE rango = 6"
+    },
+    {
+      "query-data-id": "ente_pos6_transazioni_per_mese",
+      "sql": "WITH scelto AS ( SELECT ente FROM tmp_pan_classifica_anno WHERE rango = 6 ), mesi AS ( SELECT explode(sequence(add_months(trunc(current_date(), 'MONTH'), -12), trunc(current_date(), 'MONTH'), interval 1 month)) AS mese_inizio ), conteggi AS ( SELECT mese_inizio, n_transazioni FROM tmp_pan_conteggi_mensili WHERE rango = 6 ) SELECT s.ente AS ente, date_format(m.mese_inizio, 'yyyy-MM') AS mese, COALESCE(c.n_transazioni, 0) AS n_transazioni FROM scelto s CROSS JOIN mesi m LEFT JOIN conteggi c ON c.mese_inizio = m.mese_inizio ORDER BY m.mese_inizio"
+    },
+    {
+      "query-data-id": "ente_pos7_transato_mese_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_mese WHERE rango = 7"
+    },
+    {
+      "query-data-id": "ente_pos7_transato_3mesi",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_3mesi WHERE rango = 7"
+    },
+    {
+      "query-data-id": "ente_pos7_transato_anno_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_anno WHERE rango = 7"
+    },
+    {
+      "query-data-id": "ente_pos7_ticket_medio_mese_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_mese WHERE rango = 7"
+    },
+    {
+      "query-data-id": "ente_pos7_ticket_medio_3mesi",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_3mesi WHERE rango = 7"
+    },
+    {
+      "query-data-id": "ente_pos7_ticket_medio_anno_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_anno WHERE rango = 7"
+    },
+    {
+      "query-data-id": "ente_pos7_transazioni_per_mese",
+      "sql": "WITH scelto AS ( SELECT ente FROM tmp_pan_classifica_anno WHERE rango = 7 ), mesi AS ( SELECT explode(sequence(add_months(trunc(current_date(), 'MONTH'), -12), trunc(current_date(), 'MONTH'), interval 1 month)) AS mese_inizio ), conteggi AS ( SELECT mese_inizio, n_transazioni FROM tmp_pan_conteggi_mensili WHERE rango = 7 ) SELECT s.ente AS ente, date_format(m.mese_inizio, 'yyyy-MM') AS mese, COALESCE(c.n_transazioni, 0) AS n_transazioni FROM scelto s CROSS JOIN mesi m LEFT JOIN conteggi c ON c.mese_inizio = m.mese_inizio ORDER BY m.mese_inizio"
+    },
+    {
+      "query-data-id": "ente_pos8_transato_mese_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_mese WHERE rango = 8"
+    },
+    {
+      "query-data-id": "ente_pos8_transato_3mesi",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_3mesi WHERE rango = 8"
+    },
+    {
+      "query-data-id": "ente_pos8_transato_anno_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_anno WHERE rango = 8"
+    },
+    {
+      "query-data-id": "ente_pos8_ticket_medio_mese_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_mese WHERE rango = 8"
+    },
+    {
+      "query-data-id": "ente_pos8_ticket_medio_3mesi",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_3mesi WHERE rango = 8"
+    },
+    {
+      "query-data-id": "ente_pos8_ticket_medio_anno_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_anno WHERE rango = 8"
+    },
+    {
+      "query-data-id": "ente_pos8_transazioni_per_mese",
+      "sql": "WITH scelto AS ( SELECT ente FROM tmp_pan_classifica_anno WHERE rango = 8 ), mesi AS ( SELECT explode(sequence(add_months(trunc(current_date(), 'MONTH'), -12), trunc(current_date(), 'MONTH'), interval 1 month)) AS mese_inizio ), conteggi AS ( SELECT mese_inizio, n_transazioni FROM tmp_pan_conteggi_mensili WHERE rango = 8 ) SELECT s.ente AS ente, date_format(m.mese_inizio, 'yyyy-MM') AS mese, COALESCE(c.n_transazioni, 0) AS n_transazioni FROM scelto s CROSS JOIN mesi m LEFT JOIN conteggi c ON c.mese_inizio = m.mese_inizio ORDER BY m.mese_inizio"
+    },
+    {
+      "query-data-id": "ente_pos9_transato_mese_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_mese WHERE rango = 9"
+    },
+    {
+      "query-data-id": "ente_pos9_transato_3mesi",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_3mesi WHERE rango = 9"
+    },
+    {
+      "query-data-id": "ente_pos9_transato_anno_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_anno WHERE rango = 9"
+    },
+    {
+      "query-data-id": "ente_pos9_ticket_medio_mese_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_mese WHERE rango = 9"
+    },
+    {
+      "query-data-id": "ente_pos9_ticket_medio_3mesi",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_3mesi WHERE rango = 9"
+    },
+    {
+      "query-data-id": "ente_pos9_ticket_medio_anno_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_anno WHERE rango = 9"
+    },
+    {
+      "query-data-id": "ente_pos9_transazioni_per_mese",
+      "sql": "WITH scelto AS ( SELECT ente FROM tmp_pan_classifica_anno WHERE rango = 9 ), mesi AS ( SELECT explode(sequence(add_months(trunc(current_date(), 'MONTH'), -12), trunc(current_date(), 'MONTH'), interval 1 month)) AS mese_inizio ), conteggi AS ( SELECT mese_inizio, n_transazioni FROM tmp_pan_conteggi_mensili WHERE rango = 9 ) SELECT s.ente AS ente, date_format(m.mese_inizio, 'yyyy-MM') AS mese, COALESCE(c.n_transazioni, 0) AS n_transazioni FROM scelto s CROSS JOIN mesi m LEFT JOIN conteggi c ON c.mese_inizio = m.mese_inizio ORDER BY m.mese_inizio"
+    },
+    {
+      "query-data-id": "ente_pos10_transato_mese_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_mese WHERE rango = 10"
+    },
+    {
+      "query-data-id": "ente_pos10_transato_3mesi",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_3mesi WHERE rango = 10"
+    },
+    {
+      "query-data-id": "ente_pos10_transato_anno_corrente",
+      "sql": "SELECT ente, importo_euro FROM tmp_pan_classifica_anno WHERE rango = 10"
+    },
+    {
+      "query-data-id": "ente_pos10_ticket_medio_mese_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_mese WHERE rango = 10"
+    },
+    {
+      "query-data-id": "ente_pos10_ticket_medio_3mesi",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_3mesi WHERE rango = 10"
+    },
+    {
+      "query-data-id": "ente_pos10_ticket_medio_anno_corrente",
+      "sql": "SELECT ente, ticket_medio FROM tmp_pan_classifica_anno WHERE rango = 10"
+    },
+    {
+      "query-data-id": "ente_pos10_transazioni_per_mese",
+      "sql": "WITH scelto AS ( SELECT ente FROM tmp_pan_classifica_anno WHERE rango = 10 ), mesi AS ( SELECT explode(sequence(add_months(trunc(current_date(), 'MONTH'), -12), trunc(current_date(), 'MONTH'), interval 1 month)) AS mese_inizio ), conteggi AS ( SELECT mese_inizio, n_transazioni FROM tmp_pan_conteggi_mensili WHERE rango = 10 ) SELECT s.ente AS ente, date_format(m.mese_inizio, 'yyyy-MM') AS mese, COALESCE(c.n_transazioni, 0) AS n_transazioni FROM scelto s CROSS JOIN mesi m LEFT JOIN conteggi c ON c.mese_inizio = m.mese_inizio ORDER BY m.mese_inizio"
+    }
+  ]
+}

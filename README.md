@@ -1,20 +1,6 @@
-# Data product dp-demo-blueprint
+# Data product dp-gpd-pagopa-by-the-numbers
 
-TODO: descrizione del data product in una riga.
-
-## Partire da questa blueprint
-
-Questo repo è la blueprint dei data product della piattaforma dati PagoPa su CDE, ed è già un data product funzionante: `dp-demo-blueprint`. Un nuovo data product nasce copiandolo: niente template, i file sono quelli veri, e `make setup` li adatta una volta sola. Un data product corrisponde a uno use case: i job che lo alimentano, le tabelle che espone e la loro quality, anche su più layer del Data Lake.
-
-1. Crea il repo `dp-<dominio>-<use-case>` da questo, con "Use this template" su GitHub, e aprilo nel Dev Container.
-2. Lancia `make setup`. Chiede dominio, use case, descrizione, owner e moduli; per i moduli scelti, il nome del primo job, se deve leggere le input port con Spark e se tenere il job export, e il layer della quality e il branch dei contratti da cui legge i check; poi le porte, una alla volta con il loro contratto: un'input port ha il nome della tabella che legge. Dove c'è un default lo mostra fra parentesi quadre, e invio lo accetta. Dopo la conferma sostituisce l'esempio con il tuo data product: descrittore, `CODEOWNERS`, questo README, il primo job al posto dei due di esempio, il DAG, una DDL scheletro per ogni output port e la configurazione della quality.
-3. Leggi l'elenco dei file che ha modificato, creato o cancellato, e segui i prossimi passi che stampa alla fine: li ripete in ogni momento `make help`, o `make` da solo.
-
-Finché non lo committi, il setup si rifà rilanciando `make setup`: mostra le modifiche non committate, chiede conferma, le annulla con git e riparte dalla blueprint. Per questo, la prima volta, non vuole modifiche non committate.
-
-Le risposte si possono passare anche come variabili, e quelle passate non vengono chieste: `make setup DOMAIN=gpd USE_CASE=kpi OWNER=@pagopa/team-kpi`. Le variabili sono `DOMAIN`, `USE_CASE`, `DESCRIPTION`, `OWNER`, `MODULES` (`data`, `quality` o `data,quality`), `JOB`, `SPARK` (`s` perché il primo job apra una SparkSession, legga le tabelle delle input port e le stampi, `n` per lo scheletro senza Spark; di default `s`), `EXPORT` (`s` per tenere il job export, che copia le output port su Azure Blob Storage; di default `n`), `QUALITY_LAYER` (il `dlLayer` della quality, nel nome delle sue tabelle, di default `silver`), `CONTRACTS_REF` (il branch dei contratti da cui la quality legge i check, in test e in prod, di default `main`; va bene anche un tag o un commit), `INPUTS` e `OUTPUTS`, con le porte separate da virgola, come `nome` o `nome=<path del contratto>`. Con `YES=1` non chiede nulla: quello che manca prende il default, e senza default va passato come variabile. Per esempio basta `make setup DOMAIN=gpd USE_CASE=kpi DESCRIPTION="KPI giornalieri" OWNER=@pagopa/team-kpi OUTPUTS=kpi_positions YES=1`.
-
-Le modifiche successive della blueprint non arrivano da sole nei data product già creati: vanno riportate a mano.
+Calcolo numeriche relative a gpd per dashboard su QA Hub
 
 ## Il descrittore
 
@@ -36,18 +22,6 @@ Le modifiche successive della blueprint non arrivano da sole nei data product gi
 Ogni input e output port ha un `name`, un identificatore SQL, e un `dataContractPath`, il path del contratto nel repo centrale dei Data Contract (`pagopa/pdnd-data-contracts`). SLA e controlli di quality stanno nel contratto, non qui.
 
 I file deployabili possono leggere il descrittore con i segnaposto `${dp.*}`: il DAG di quality, per esempio, misura le `outputPorts`.
-
-## L'esempio
-
-Il data product di esempio legge due tabelle, le input port `raw_payments` e `raw_transfers`, ed espone le due tabelle silver che ne ricava, le output port `payments` e `transfers`. Lo fanno due job, e un terzo copia le tabelle silver su Azure; girano in sequenza nello stesso DAG (`data/dags/dag_pipeline.py`):
-
-| Job | Legge | Scrive |
-|---|---|---|
-| `ingestion` | le tabelle delle input port | `bronze_demo_payments`, `bronze_demo_transfers` |
-| `deduplication` | le tabelle bronze | `silver_demo_payments`, `silver_demo_transfers` |
-| `export` | le tabelle silver | un Parquet per tabella su Azure Blob Storage (vedi [Il job export](#il-job-export)) |
-
-Le tabelle bronze restano interne al data product: non sono output port, quindi il descrittore non le elenca e la quality non le misura. Le DDL di tutte e quattro sono in `data/ddl/tables/`. `ingestion` e `deduplication` hanno lo stesso entrypoint di esempio, quello di un job nuovo: aprono una SparkSession, leggono le tabelle delle input port e le stampano. La logica vera è un `TODO`.
 
 ## Struttura
 

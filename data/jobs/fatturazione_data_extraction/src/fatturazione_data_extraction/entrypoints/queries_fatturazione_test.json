@@ -1,0 +1,8 @@
+{
+  "queries": [
+    {
+      "query-data-id": "totale_anomalie",
+      "sql": "WITH params AS (SELECT date_format(trunc(current_date(), 'QUARTER'), 'yyyyMMdd') AS periodo_da, date_format(date_sub(add_months(trunc(current_date(), 'QUARTER'), 3), 1), 'yyyyMMdd') AS periodo_a), tab AS (SELECT iuv, pa_fiscal_code, daily, (iuv IS NULL OR lower(trim(iuv)) IN ('', 'null')) AS iuv_mancante FROM pagopa.gold_invoicing_payments WHERE daily <= (SELECT periodo_a FROM params)), chiavi_periodo AS (SELECT DISTINCT iuv, pa_fiscal_code FROM tab WHERE daily >= (SELECT periodo_da FROM params) AND NOT iuv_mancante AND pa_fiscal_code IS NOT NULL), slot AS (SELECT t.iuv, t.pa_fiscal_code, concat(substr(t.daily, 1, 4), CASE WHEN substr(t.daily, 5, 2) IN ('01', '02', '03') THEN 'Q1' WHEN substr(t.daily, 5, 2) IN ('04', '05', '06') THEN 'Q2' WHEN substr(t.daily, 5, 2) IN ('07', '08', '09') THEN 'Q3' WHEN substr(t.daily, 5, 2) IN ('10', '11', '12') THEN 'Q4' END) AS year_quarter, COUNT(*) AS n FROM tab t LEFT SEMI JOIN chiavi_periodo k ON t.iuv = k.iuv AND t.pa_fiscal_code = k.pa_fiscal_code WHERE NOT t.iuv_mancante GROUP BY 1, 2, 3), per_anno AS (SELECT SUM(CASE WHEN n > 1 THEN n ELSE 0 END) AS n_cluster1, COUNT(year_quarter) AS n_slot, SUM(CASE WHEN n = 1 AND year_quarter IS NOT NULL THEN 1 ELSE 0 END) AS n_singoli FROM slot GROUP BY iuv, pa_fiscal_code, substr(year_quarter, 1, 4)) SELECT (SELECT COUNT(*) FROM tab WHERE iuv_mancante AND daily >= (SELECT periodo_da FROM params)) AS n_iuv_mancante, COALESCE(SUM(n_cluster1 + CASE WHEN n_slot >= 2 THEN n_singoli ELSE 0 END), 0) AS n_duplicati FROM per_anno"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "queries": [
+    {
+      "query-data-id": "ente_pos1_posizioni_pagate_entro_scadenza",
+      "sql": "SELECT ente, posizioni_totali, pagate_entro_scadenza, percentuale FROM tmp_top10_pagate_entro_scadenza WHERE rango = 1"
+    },
+    {
+      "query-data-id": "ente_pos1_posizioni_aperte_per_sistema_di_gestione",
+      "sql": "SELECT ente, sistema, posizioni_aperte, quota FROM tmp_top10_posizioni_aperte WHERE rango = 1 ORDER BY posizioni_aperte DESC"
+    },
+    {
+      "query-data-id": "ente_pos2_posizioni_pagate_entro_scadenza",
+      "sql": "SELECT ente, posizioni_totali, pagate_entro_scadenza, percentuale FROM tmp_top10_pagate_entro_scadenza WHERE rango = 2"
+    },
+    {
+      "query-data-id": "ente_pos2_posizioni_aperte_per_sistema_di_gestione",
+      "sql": "SELECT ente, sistema, posizioni_aperte, quota FROM tmp_top10_posizioni_aperte WHERE rango = 2 ORDER BY posizioni_aperte DESC"
+    },
+    {
+      "query-data-id": "ente_pos3_posizioni_pagate_entro_scadenza",
+      "sql": "SELECT ente, posizioni_totali, pagate_entro_scadenza, percentuale FROM tmp_top10_pagate_entro_scadenza WHERE rango = 3"
+    },
+    {
+      "query-data-id": "ente_pos3_posizioni_aperte_per_sistema_di_gestione",
+      "sql": "SELECT ente, sistema, posizioni_aperte, quota FROM tmp_top10_posizioni_aperte WHERE rango = 3 ORDER BY posizioni_aperte DESC"
+    },
+    {
+      "query-data-id": "ente_pos4_posizioni_pagate_entro_scadenza",
+      "sql": "SELECT ente, posizioni_totali, pagate_entro_scadenza, percentuale FROM tmp_top10_pagate_entro_scadenza WHERE rango = 4"
+    },
+    {
+      "query-data-id": "ente_pos4_posizioni_aperte_per_sistema_di_gestione",
+      "sql": "SELECT ente, sistema, posizioni_aperte, quota FROM tmp_top10_posizioni_aperte WHERE rango = 4 ORDER BY posizioni_aperte DESC"
+    },
+    {
+      "query-data-id": "ente_pos5_posizioni_pagate_entro_scadenza",
+      "sql": "SELECT ente, posizioni_totali, pagate_entro_scadenza, percentuale FROM tmp_top10_pagate_entro_scadenza WHERE rango = 5"
+    },
+    {
+      "query-data-id": "ente_pos5_posizioni_aperte_per_sistema_di_gestione",
+      "sql": "SELECT ente, sistema, posizioni_aperte, quota FROM tmp_top10_posizioni_aperte WHERE rango = 5 ORDER BY posizioni_aperte DESC"
+    },
+    {
+      "query-data-id": "ente_pos6_posizioni_pagate_entro_scadenza",
+      "sql": "SELECT ente, posizioni_totali, pagate_entro_scadenza, percentuale FROM tmp_top10_pagate_entro_scadenza WHERE rango = 6"
+    },
+    {
+      "query-data-id": "ente_pos6_posizioni_aperte_per_sistema_di_gestione",
+      "sql": "SELECT ente, sistema, posizioni_aperte, quota FROM tmp_top10_posizioni_aperte WHERE rango = 6 ORDER BY posizioni_aperte DESC"
+    },
+    {
+      "query-data-id": "ente_pos7_posizioni_pagate_entro_scadenza",
+      "sql": "SELECT ente, posizioni_totali, pagate_entro_scadenza, percentuale FROM tmp_top10_pagate_entro_scadenza WHERE rango = 7"
+    },
+    {
+      "query-data-id": "ente_pos7_posizioni_aperte_per_sistema_di_gestione",
+      "sql": "SELECT ente, sistema, posizioni_aperte, quota FROM tmp_top10_posizioni_aperte WHERE rango = 7 ORDER BY posizioni_aperte DESC"
+    },
+    {
+      "query-data-id": "ente_pos8_posizioni_pagate_entro_scadenza",
+      "sql": "SELECT ente, posizioni_totali, pagate_entro_scadenza, percentuale FROM tmp_top10_pagate_entro_scadenza WHERE rango = 8"
+    },
+    {
+      "query-data-id": "ente_pos8_posizioni_aperte_per_sistema_di_gestione",
+      "sql": "SELECT ente, sistema, posizioni_aperte, quota FROM tmp_top10_posizioni_aperte WHERE rango = 8 ORDER BY posizioni_aperte DESC"
+    },
+    {
+      "query-data-id": "ente_pos9_posizioni_pagate_entro_scadenza",
+      "sql": "SELECT ente, posizioni_totali, pagate_entro_scadenza, percentuale FROM tmp_top10_pagate_entro_scadenza WHERE rango = 9"
+    },
+    {
+      "query-data-id": "ente_pos9_posizioni_aperte_per_sistema_di_gestione",
+      "sql": "SELECT ente, sistema, posizioni_aperte, quota FROM tmp_top10_posizioni_aperte WHERE rango = 9 ORDER BY posizioni_aperte DESC"
+    },
+    {
+      "query-data-id": "ente_pos10_posizioni_pagate_entro_scadenza",
+      "sql": "SELECT ente, posizioni_totali, pagate_entro_scadenza, percentuale FROM tmp_top10_pagate_entro_scadenza WHERE rango = 10"
+    },
+    {
+      "query-data-id": "ente_pos10_posizioni_aperte_per_sistema_di_gestione",
+      "sql": "SELECT ente, sistema, posizioni_aperte, quota FROM tmp_top10_posizioni_aperte WHERE rango = 10 ORDER BY posizioni_aperte DESC"
+    }
+  ]
+}

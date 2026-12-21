@@ -1,0 +1,8 @@
+{
+  "queries": [
+    {
+      "query-data-id": "tasso_di_successo_mese_corrente",
+      "sql": "SELECT 100.0 * (p.n_transazioni / NULLIF(p.n_transazioni + n.n_transazioni, 0)) AS tasso_successo FROM (SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments WHERE payment_date_time >= date_trunc('MONTH', current_timestamp())) p CROSS JOIN (SELECT COUNT(iuv) AS n_transazioni FROM pagopa.gold_payments_negative WHERE payment_date_time >= date_trunc('MONTH', current_timestamp())) n"
+    }
+  ]
+}

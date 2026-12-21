@@ -12,5 +12,7 @@ credentials: []
 # Dove il job export carica i Parquet: test e prod non scrivono mai nello stesso container.
 export:
   account: pagopauitnqadqfsa
-  container: dp-export-test
+  container: dp-export
   credential: dqf-blob-sas
+# Il test non scrive su Azure: i job validano il JSON senza caricarlo.
+dryRun: true

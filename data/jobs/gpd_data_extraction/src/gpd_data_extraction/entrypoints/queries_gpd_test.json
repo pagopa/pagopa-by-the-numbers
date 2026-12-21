@@ -1,0 +1,8 @@
+{
+  "queries": [
+    {
+      "query-data-id": "totale_posizioni_debitorie_aperte",
+      "sql": "SELECT COUNT(*) AS posizioni_aperte FROM pagopa.silver_gpd_payment_position WHERE op IN ('r', 'c', 'u') AND after.status IN ('VALID', 'PARTIALLY_PAID')"
+    }
+  ]
+}

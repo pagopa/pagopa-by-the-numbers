@@ -1,0 +1,16 @@
+{
+  "queries": [
+    {
+      "query-data-id": "ente_pos1_transato_mese_corrente",
+      "sql": "WITH top10 AS ( SELECT COALESCE(pa_name, 'N/D') AS ente, SUM(total_amount) / 100 AS importo_euro, ROW_NUMBER() OVER (ORDER BY SUM(total_amount) DESC, COALESCE(pa_name, 'N/D')) AS rango FROM pagopa.gold_payments WHERE payment_date_time >= date_trunc('MONTH', current_timestamp()) GROUP BY COALESCE(pa_name, 'N/D') ) SELECT ente, importo_euro FROM top10 WHERE rango = 1"
+    },
+    {
+      "query-data-id": "ente_pos1_transato_3mesi",
+      "sql": "WITH top10 AS ( SELECT COALESCE(pa_name, 'N/D') AS ente, SUM(total_amount) / 100 AS importo_euro, ROW_NUMBER() OVER (ORDER BY SUM(total_amount) DESC, COALESCE(pa_name, 'N/D')) AS rango FROM pagopa.gold_payments WHERE payment_date_time BETWEEN ADD_MONTHS(NOW(), -3) AND NOW() GROUP BY COALESCE(pa_name, 'N/D') ) SELECT ente, importo_euro FROM top10 WHERE rango = 1"
+    },
+    {
+      "query-data-id": "ente_pos1_transato_anno_corrente",
+      "sql": "WITH top10 AS ( SELECT COALESCE(pa_name, 'N/D') AS ente, SUM(total_amount) / 100 AS importo_euro, ROW_NUMBER() OVER (ORDER BY SUM(total_amount) DESC, COALESCE(pa_name, 'N/D')) AS rango FROM pagopa.gold_payments WHERE payment_date_time BETWEEN TRUNC(NOW(), 'YYYY') AND NOW() GROUP BY COALESCE(pa_name, 'N/D') ) SELECT ente, importo_euro FROM top10 WHERE rango = 1"
+    }
+  ]
+}

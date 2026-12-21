@@ -1,3 +1,0 @@
-from .base import AppConfig
-
-PROD_CONFIG = AppConfig(env="prod")
