@@ -1,8 +1,16 @@
 {
   "queries": [
     {
-      "query-data-id": "totale_transato_mese_corrente",
-      "sql": "SELECT SUM(total_amount) / 100 AS importo_euro FROM pagopa.gold_payments WHERE payment_date_time >= date_trunc('MONTH', current_timestamp())"
+      "query-data-id": "transazioni_per_payment_method_mese_corrente",
+      "sql": "WITH pagamenti AS (SELECT CASE WHEN COALESCE(LOWER(TRIM(gp.payment_method)), '') IN ('', 'other') THEN 'ALTRO' ELSE TRIM(gp.payment_method) END AS metodo, gp.iuv FROM pagopa.gold_payments gp LEFT SEMI JOIN (SELECT transaction_id FROM pagopa.gold_transactions WHERE daily >= date_format(date_trunc('MONTH', current_timestamp()) - INTERVAL 7 DAYS, 'yyyyMMdd') AND COALESCE(info_client_id, origin, '') IN ('IO', 'CHECKOUT', 'CHECKOUT_CART', 'WISP', 'PaymentManager')) gtd ON gtd.transaction_id = gp.payment_id WHERE gp.daily >= date_format(date_trunc('MONTH', current_timestamp()), 'yyyyMMdd') AND gp.payment_date_time BETWEEN date_trunc('MONTH', current_timestamp()) AND current_timestamp()) SELECT metodo AS payment_method, COUNT(iuv) AS transazioni, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM pagamenti GROUP BY metodo ORDER BY transazioni DESC;"
+    },
+    {
+      "query-data-id": "transazioni_per_payment_method_3mesi",
+      "sql": "WITH pagamenti AS (SELECT CASE WHEN COALESCE(LOWER(TRIM(gp.payment_method)), '') IN ('', 'other') THEN 'ALTRO' ELSE TRIM(gp.payment_method) END AS metodo, gp.iuv FROM pagopa.gold_payments gp LEFT SEMI JOIN (SELECT transaction_id FROM pagopa.gold_transactions WHERE daily >= date_format((current_timestamp() - INTERVAL 3 MONTHS) - INTERVAL 7 DAYS, 'yyyyMMdd') AND COALESCE(info_client_id, origin, '') IN ('IO', 'CHECKOUT', 'CHECKOUT_CART', 'WISP', 'PaymentManager')) gtd ON gtd.transaction_id = gp.payment_id WHERE gp.daily >= date_format(current_timestamp() - INTERVAL 3 MONTHS, 'yyyyMMdd') AND gp.payment_date_time BETWEEN current_timestamp() - INTERVAL 3 MONTHS AND current_timestamp()) SELECT metodo AS payment_method, COUNT(iuv) AS transazioni, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM pagamenti GROUP BY metodo ORDER BY transazioni DESC;"
+    },
+    {
+      "query-data-id": "transazioni_per_payment_method_anno_corrente",
+      "sql": "WITH pagamenti AS (SELECT CASE WHEN COALESCE(LOWER(TRIM(gp.payment_method)), '') IN ('', 'other') THEN 'ALTRO' ELSE TRIM(gp.payment_method) END AS metodo, gp.iuv FROM pagopa.gold_payments gp LEFT SEMI JOIN (SELECT transaction_id FROM pagopa.gold_transactions WHERE daily >= date_format(date_trunc('YEAR', current_timestamp()) - INTERVAL 7 DAYS, 'yyyyMMdd') AND COALESCE(info_client_id, origin, '') IN ('IO', 'CHECKOUT', 'CHECKOUT_CART', 'WISP', 'PaymentManager')) gtd ON gtd.transaction_id = gp.payment_id WHERE gp.daily >= date_format(date_trunc('YEAR', current_timestamp()), 'yyyyMMdd') AND gp.payment_date_time BETWEEN date_trunc('YEAR', current_timestamp()) AND current_timestamp()) SELECT metodo AS payment_method, COUNT(iuv) AS transazioni, ROUND(100.0 * COUNT(iuv) / SUM(COUNT(iuv)) OVER (), 1) AS percentuale FROM pagamenti GROUP BY metodo ORDER BY transazioni DESC;"
     }
   ]
 }
